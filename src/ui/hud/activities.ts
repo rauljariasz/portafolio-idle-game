@@ -1,28 +1,28 @@
 import type { ActivityId, NeedKey } from '../../domain/types'
 import { ICONS } from './PixelIcon'
 
-export interface ActionMeta {
-  id: Exclude<ActivityId, 'idle'>
-  label: string
-  hotkey: string
-  icon: readonly string[]
-}
-
-export const ACTIONS: ActionMeta[] = [
-  { id: 'work', label: 'Work', hotkey: '1', icon: ICONS.work },
-  { id: 'study', label: 'Study', hotkey: '2', icon: ICONS.study },
-  { id: 'eat', label: 'Eat', hotkey: '3', icon: ICONS.eat },
-  { id: 'sleep', label: 'Sleep', hotkey: '4', icon: ICONS.sleep },
-  { id: 'family', label: 'Family walk', hotkey: '5', icon: ICONS.family },
-]
-
 export const ACTIVITY_STATUS: Record<ActivityId, string> = {
-  idle: 'Waiting for orders...',
+  idle: 'Exploring the neighborhood',
   work: 'Shipping code',
   study: 'Studying',
   eat: 'Eating',
   sleep: 'Sleeping',
   family: 'Out with the family',
+}
+
+export const ACTIVITY_ICONS: Record<Exclude<ActivityId, 'idle'>, readonly string[]> = {
+  work: ICONS.work,
+  study: ICONS.study,
+  eat: ICONS.eat,
+  sleep: ICONS.sleep,
+  family: ICONS.family,
+}
+
+/** Why a restoring activity cannot start yet. */
+export const BLOCKED_REASON: Partial<Record<ActivityId, string>> = {
+  eat: 'Not hungry right now',
+  sleep: 'Not tired yet',
+  family: 'Family time is full',
 }
 
 export const NEEDS: { key: NeedKey; label: string; color: string }[] = [

@@ -15,10 +15,11 @@ Branch: `feat/iteration-2-world` (stacked on `feat/iteration-1-core`) · Deliver
 
 ## Tasks
 
-- [ ] T1 [S3,S4,S5] Pure world logic (layout, collisions, nearby interactable, inside-house) + `canStartActivity` — inline — with tests
-- [ ] T2 [S1,S2,S3,S4] Scene rewrite: outdoor world, house with cutaway, follow camera, player with poses, keyboard + joystick input, interaction prompt; remove ActionBar — inline
+- [x] T1 [S3,S4,S5] Pure world logic (layout, collisions, nearby interactable, inside-house) + `canStartActivity` — inline — 4bebd61
+- [x] T2 [S1,S2,S3,S4] Scene rewrite: outdoor world, house with cutaway, follow camera, player with poses, keyboard + joystick input, interaction prompt; remove ActionBar — inline — see L3
 
 ## Log
 
 - L1 (2026-12-12) User feedback: "No me termina de convencer del todo, el fondo negro no me gusta, parece Habbo Hotel mas bien, Yo lo estaba pensando mas que se viera afuera de la casa algo, y que la vista fuera como desde arriba al estilo tibia o LoL, y que el muñeco lo pudieses manejar ya sea con un joistyc si estas en mobile, y si estas en PC con WASD o las flechas y al acercarte a la pc te mostraba las interacciones posibles al igual que la cama o la puerta". Authorization: "Vamos con la cámara estilo LoL, arrancá la iteración 2".
 - L2 Routing: inline (T2 depends on T1; no parallel units).
+- L3 (2026-12-12) Verification: 43/43 Vitest (13 new: collisions, sliding, bounds, layout reachability, nearby interactable, canStartActivity), tsc clean, build OK. Browser (1366x768, 390x844): spawn outside, walk into house with roof/front-wall cutaway, door prompt shows "Family time is full" when blocked, walk to PC + E -> sits and earns coins, moving cancels and frees Raul. Fixed during browser checks: camera too close (offset 0,19,13), keyboard hook re-subscribing every tick (callbacks moved to refs), portrait camera width (aspect-based distance + view offset), fog washing out far camera (fog relative to distance), chunky pixels on portrait (area pixel budget). NOT verified: virtual joystick on a real touch device (Playwright resize does not emulate pointer: coarse). Known gaps: bushes are walk-through; headless low FPS makes walking slower because delta is clamped at 0.1 s.

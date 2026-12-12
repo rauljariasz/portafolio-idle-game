@@ -83,7 +83,8 @@ export function useGame(repo: SaveRepository) {
 
   const startActivity = useCallback(
     (activity: ActivityId) => {
-      const next = setActivity(stateRef.current, stateRef.current.activity === activity ? 'idle' : activity)
+      if (stateRef.current.activity === activity) return
+      const next = setActivity(stateRef.current, activity)
       stateRef.current = next
       setState(next)
       save()

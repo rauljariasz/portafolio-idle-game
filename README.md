@@ -11,7 +11,14 @@ A personal portfolio disguised as an idle browser game. You play as Raúl, a sof
 | `npm run typecheck` | Type-check the project |
 | `npm run build` | Type-check and build for production |
 
-Keyboard: `1`–`5` actions, `C` opens the Quick CV, `Esc` closes it.
+## Controls
+
+| Device | Move | Interact | Quick CV |
+|---|---|---|---|
+| Keyboard | `WASD` / arrows | `E`, `Space` or `Enter` near the PC, bookshelf, table, bed or door | `C` (`Esc` closes) |
+| Touch | On-screen joystick | Tap the prompt | CV button |
+
+Once started, an activity keeps running hands-free (and while you are away). Moving cancels it.
 
 ## Architecture
 
@@ -21,7 +28,8 @@ src/
   application/     Session resume with capped offline progress, persistence port
   infrastructure/  Versioned localStorage save repository
   content/         Real CV data and the in-game skill pool
-  ui/              React HUD + React Three Fiber scene (render adapter)
+  world/           Pure world layout, collisions and proximity interactions
+  ui/              React HUD, input (keyboard/joystick) and React Three Fiber scene
 ```
 
-The scene is built from flat-shaded boxes and rendered at a low internal resolution, then upscaled with nearest-neighbor filtering for the pixel look. Progress is saved to `localStorage` every few seconds and when the tab is hidden.
+The scene is built from flat-shaded boxes and cones, seen through a LoL-style follow camera, and rendered at a low internal resolution, then upscaled with nearest-neighbor filtering for the pixel look. Progress is saved to `localStorage` every few seconds and when the tab is hidden.

@@ -76,7 +76,7 @@ a {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: repeating-linear-gradient(to bottom, transparent 0 3px, rgb(0 0 0 / 0.12) 3px 4px);
+  background: repeating-linear-gradient(to bottom, transparent 0 3px, rgb(0 0 0 / 0.06) 3px 4px);
   z-index: var(--z-notices);
 }
 
@@ -151,60 +151,119 @@ a {
   }
 }
 
-/* ---------- Actions ---------- */
-.actions {
+/* ---------- Interaction prompt & controls ---------- */
+.prompt {
   position: absolute;
-  bottom: 16px;
+  bottom: 44px;
   left: 50%;
   transform: translateX(-50%);
   display: flex;
-  gap: 8px;
-  padding: 8px;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 10px 16px;
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 24px;
+  white-space: nowrap;
+  z-index: var(--z-hud);
+  animation: pop-in 150ms ease-out;
+}
+button.prompt {
+  cursor: pointer;
+  border-color: var(--accent);
+}
+button.prompt:hover:not(:disabled) {
+  background: #2a2340;
+}
+button.prompt:disabled {
+  cursor: not-allowed;
+  border-color: var(--panel-edge);
+  color: var(--muted);
+}
+.prompt kbd,
+.cv-button kbd {
+  padding: 0 8px;
+  border: 2px solid var(--accent);
+  color: var(--accent);
+  font-family: var(--font-title);
+  font-size: 12px;
+  line-height: 24px;
+}
+.prompt small {
+  color: var(--muted);
+  font-size: 18px;
+}
+.prompt--busy {
+  border-color: var(--need-family);
+}
+@keyframes pop-in {
+  from {
+    transform: translate(-50%, 8px);
+    opacity: 0;
+  }
+}
+
+.cv-button {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 8px 14px;
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 22px;
+  cursor: pointer;
+  border-color: var(--accent);
   z-index: var(--z-hud);
 }
-.action {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  min-width: 84px;
-  min-height: 72px;
-  padding: 8px 6px;
+.cv-button:hover {
   background: #2a2340;
-  color: var(--text);
-  border: 3px solid var(--panel-edge);
-  font-family: var(--font-body);
-  font-size: 18px;
-  cursor: pointer;
-  transition:
-    background-color 150ms,
-    border-color 150ms;
 }
-.action:hover {
-  background: #372d55;
-}
-.action[aria-pressed='true'] {
-  border-color: var(--accent);
-  background: #4a3a1f;
-  color: var(--accent);
-}
-.action--cv {
-  border-color: var(--accent);
-}
-.action kbd {
+
+.controls-hint {
   position: absolute;
-  top: 2px;
-  right: 4px;
-  font-family: var(--font-body);
-  font-size: 14px;
-  color: var(--muted);
+  bottom: 6px;
+  left: 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 0 8px;
+  font-size: 18px;
+  color: #1f1a2b;
+  background: rgb(255 255 255 / 0.55);
+  z-index: var(--z-hud);
+}
+
+.joystick {
+  position: absolute;
+  left: 24px;
+  bottom: 24px;
+  width: 132px;
+  height: 132px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: rgb(31 26 43 / 0.55);
+  border: 4px solid var(--panel-edge);
+  touch-action: none;
+  z-index: var(--z-hud);
+}
+.joystick__knob {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 4px solid var(--panel-shadow);
+  pointer-events: none;
 }
 
 /* ---------- Notices ---------- */
 .notices {
   position: absolute;
-  top: 16px;
+  top: 84px;
   right: 16px;
   display: flex;
   flex-direction: column;
@@ -350,32 +409,62 @@ a {
   .status {
     top: 8px;
     left: 8px;
+    width: calc(100% - 80px);
+    padding: 8px 10px;
+  }
+  .status__name {
+    font-size: 11px;
+  }
+  .status__activity {
+    margin: 2px 0 4px;
+    font-size: 18px;
+  }
+  .bar {
+    margin-bottom: 3px;
+  }
+  .bar__label {
+    font-size: 15px;
+  }
+  .bar__track {
+    height: 9px;
+  }
+  .status__stats {
+    margin-top: 4px;
+  }
+  .status__stats dt {
+    font-size: 14px;
+  }
+  .status__stats dd {
+    font-size: 20px;
+  }
+  .cv-button {
+    top: 8px;
     right: 8px;
-    width: auto;
-    padding: 10px;
+    min-width: 56px;
+    min-height: 56px;
+    justify-content: center;
+    padding: 4px;
+  }
+  .cv-button__label,
+  .cv-button kbd {
+    display: none;
   }
   .notices {
     top: auto;
-    bottom: 120px;
+    bottom: 230px;
     left: 8px;
     right: 8px;
     max-width: none;
   }
-  .actions {
-    left: 8px;
-    right: 8px;
-    bottom: 8px;
+  .prompt {
+    left: auto;
+    right: 12px;
+    bottom: 40px;
     transform: none;
-    justify-content: space-between;
-    gap: 4px;
-  }
-  .action {
-    flex: 1;
-    min-width: 0;
-    font-size: 15px;
-  }
-  .action kbd {
-    display: none;
+    max-width: calc(100% - 190px);
+    white-space: normal;
+    font-size: 20px;
+    animation: none;
   }
 }
 

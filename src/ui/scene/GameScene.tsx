@@ -1,14 +1,22 @@
-import { Canvas, useThree } from '@react-three/fiber'
-import { useEffect, useState } from 'react'
+import { Canvas } from '@react-three/fiber'
+import { useEffect, useRef, useState } from 'react'
 import type { ActivityId } from '../../domain/types'
-import { Raul } from './Raul'
-import { Room } from './Room'
+import { SPAWN, type Interactable } from '../../world/layout'
+import type { InputController } from '../input/inputController'
+import { FollowCamera } from './FollowCamera'
+import { House } from './House'
+import { Outdoors } from './Outdoors'
+import { Player, type PlayerTracker } from './Player'
 
-/** Internal render height in pixels. The canvas is upscaled with nearest-neighbor for the pixel look. */
-const PIXEL_HEIGHT = 270
+/**
+ * Internal render budget in pixels (~560x320 on a 16:9 screen). The canvas is upscaled with
+ * nearest-neighbor for the pixel look; using an area budget keeps pixels square-ish on any aspect.
+ */
+const PIXEL_BUDGET = 180_000
+const SKY = '#9ad7f5'
 
 function usePixelRatio() {
-  const compute = () => PIXEL_HEIGHT / Math.max(1, window.innerHeight)
+  const compute = () => Math.min(1, Math.sqrt(PIXEL_BUDGET / Math.max(1, window.innerWidth * window.innerHeight)))
   const [dpr, setDpr] = useState(compute)
   useEffect(() => {
     const onResize = () => setDpr(compute())
@@ -23,51 +31,53 @@ function useReducedMotion() {
   return reduced
 }
 
-/** Keeps the isometric camera aimed at the room and zoomed to fit the viewport. */
-function CameraRig() {
-  const camera = useThree((s) => s.camera)
-  const size = useThree((s) => s.size)
-  useEffect(() => {
-    camera.lookAt(0, 0, 0)
-    camera.zoom = Math.min(size.width, size.height) / 15
-    // Portrait screens: push the room below the status panel without changing the isometric angle.
-    const portrait = size.height > size.width
-    camera.setViewOffset(size.width, size.height, 0, portrait ? -size.height * 0.1 : 0, size.width, size.height)
-    camera.updateProjectionMatrix()
-  }, [camera, size])
-  return null
+interface GameSceneProps {
+  activity: ActivityId
+  input: InputController
+  onNearbyChange: (item: Interactable | null) => void
+  onCancelActivity: () => void
 }
 
-export function GameScene({ activity }: { activity: ActivityId }) {
+export function GameScene({ activity, input, onNearbyChange, onCancelActivity }: GameSceneProps) {
   const dpr = usePixelRatio()
   const reducedMotion = useReducedMotion()
+  const tracker = useRef<PlayerTracker>({ x: SPAWN.x, z: SPAWN.z, inside: false }).current
+
   return (
     <Canvas
       className="scene"
       dpr={dpr}
       shadows="basic"
-      orthographic
       flat
       gl={{ antialias: false }}
-      camera={{ position: [12, 11, 12], near: 0.1, far: 100 }}
-      aria-label="Raúl's house"
+      camera={{ fov: 40, near: 0.5, far: 100, position: [0, 13, 15] }}
+      aria-label="Raúl's house and neighborhood"
       role="img"
     >
-      <color attach="background" args={['#14111c']} />
-      <ambientLight intensity={0.9} />
+      <color attach="background" args={[SKY]} />
+      <fog attach="fog" args={[SKY, 32, 70]} />
+      <hemisphereLight args={['#dff3ff', '#5a8a3c', 1.1]} />
       <directionalLight
-        position={[6, 12, 4]}
-        intensity={1.6}
+        position={[8, 16, 6]}
+        intensity={1.5}
         castShadow
-        shadow-mapSize={[512, 512]}
-        shadow-camera-left={-8}
-        shadow-camera-right={8}
-        shadow-camera-top={8}
-        shadow-camera-bottom={-8}
+        shadow-mapSize={[1024, 1024]}
+        shadow-camera-left={-24}
+        shadow-camera-right={24}
+        shadow-camera-top={20}
+        shadow-camera-bottom={-20}
       />
-      <CameraRig />
-      <Room />
-      <Raul activity={activity} reducedMotion={reducedMotion} />
+      <Outdoors />
+      <House tracker={tracker} />
+      <Player
+        activity={activity}
+        input={input}
+        tracker={tracker}
+        reducedMotion={reducedMotion}
+        onNearbyChange={onNearbyChange}
+        onCancelActivity={onCancelActivity}
+      />
+      <FollowCamera tracker={tracker} />
     </Canvas>
   )
 }
