@@ -16,12 +16,13 @@ Branch: `feat/iteration-1-core` · Delivery: ask-on-risk · Test runner: Vitest 
 
 ## Tasks
 
-- T1 [S7] Scaffold Vite + React + TS + R3F + Vitest — inline — pending
-- T2 [S1,S2,S5] Domain: needs, actions, skill pool + weighted roll, with tests — inline — pending
-- T3 [S3] Application tick/offline + localStorage repository, with tests — inline — pending
-- T4 [S4,S6] UI: HUD (bars, actions, quick CV) + minimal pixelated scene — inline — pending
+- [x] T1 [S7] Scaffold Vite + React + TS + R3F + Vitest — inline — 80f5bea
+- [x] T2 [S1,S2,S5] Domain: needs, actions, skill pool + weighted roll, with tests — inline — b13459e
+- [x] T3 [S3] Application tick/offline + localStorage repository, with tests — inline — 39bbd29
+- [x] T4 [S4,S6] UI: HUD (bars, actions, quick CV) + minimal pixelated scene — inline — see L3
 
 ## Log
 
 - L1 (2026-12-12) Original request: "quiero realizar un nuevo portafolio personal, pero no cualquier portafolio, quiero que este portafolio sea un juego iddle en el navegador, donde sera un programador con unas habilidades base (Las mias) y bueno basicamente las acciones serian trabajar, estudiar, comer, dormir y pasear con tu familia, Basicamente tendras una barra que te pedire comer cada cierto tiempo, una para dormir y otra para pasear con tu familia (Salir de casa) El unico personaje que se podra manejar es el principal (Raul Arias), el progreso se guarda en localstorage". Authorization: "Dale, arrancá con la iteración 1".
 - L2 Routing: all tasks inline (no Writer trigger: units are sequential and dependent).
+- L3 (2026-12-12) Verification: 30/30 Vitest, tsc clean, vite build OK (bundle 1.1 MB, three.js; code-split later). Browser-checked at 1366x768 and 390x844: walking to stations, coins, autosave, offline progress (10 min away -> skills learned, needs decayed), Quick CV with real vs in-game sections. Bugs found and fixed in browser: offline 'welcome back' notice dropped by the 5-notice cap and duplicated under StrictMode -> single summary notice with a once-guard; status panel covered the room on portrait -> camera setViewOffset. Known UX gaps for next iteration: starting a restore activity at ~100% ends instantly; Raul stands through the desk chair instead of sitting; no in-scene feedback for sleeping/eating beyond position.
