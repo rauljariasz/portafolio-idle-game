@@ -1,0 +1,24 @@
+# Iteration 2 — Explorable world redesign
+
+Objective: replace the isolated isometric room with an explorable outdoor world, LoL-style follow camera, direct movement (WASD/arrows/joystick) and proximity interactions.
+Branch: `feat/iteration-2-world` (stacked on `feat/iteration-1-core`) · Delivery: ask-on-risk · Test runner: Vitest (`npm test`).
+
+## Specs
+
+- S1. No black void. User: "el fondo negro no me gusta, parece Habbo Hotel mas bien, Yo lo estaba pensando mas que se viera afuera de la casa algo". Outdoor world around the house (grass, sky, trees, path, street), keeping low-poly + pixelated look.
+- S2. Camera. User: "que la vista fuera como desde arriba al estilo tibia o LoL" → "Vamos con la cámara estilo LoL". Tilted perspective camera (~55°) following Raúl. Roof/front wall fade out when Raúl is inside the house.
+- S3. Movement. User: "que el muñeco lo pudieses manejar ya sea con un joistyc si estas en mobile, y si estas en PC con WASD o las flechas". Collisions with walls, furniture and trees; world bounds.
+- S4. Proximity interactions. User: "al acercarte a la pc te mostraba las interacciones posibles al igual que la cama o la puerta". Approaching PC, bookshelf, kitchen table, bed or door shows a prompt (E / Space / tap) to start work, study, eat, sleep or family walk. The bottom action bar is removed.
+- S5. Idle stays idle (agreed): once started, an activity keeps running hands-free (and offline). Moving cancels it. Restoring activities cannot start while their need is already almost full (fixes iteration-1 gap).
+- S6. Kept from iteration 1: domain rules, skill pool, persistence, offline progress, Quick CV (button + `C`), notices.
+- Out of scope: family NPCs, photo-accurate Raúl, progression changes, projects, deploy.
+
+## Tasks
+
+- [ ] T1 [S3,S4,S5] Pure world logic (layout, collisions, nearby interactable, inside-house) + `canStartActivity` — inline — with tests
+- [ ] T2 [S1,S2,S3,S4] Scene rewrite: outdoor world, house with cutaway, follow camera, player with poses, keyboard + joystick input, interaction prompt; remove ActionBar — inline
+
+## Log
+
+- L1 (2026-12-12) User feedback: "No me termina de convencer del todo, el fondo negro no me gusta, parece Habbo Hotel mas bien, Yo lo estaba pensando mas que se viera afuera de la casa algo, y que la vista fuera como desde arriba al estilo tibia o LoL, y que el muñeco lo pudieses manejar ya sea con un joistyc si estas en mobile, y si estas en PC con WASD o las flechas y al acercarte a la pc te mostraba las interacciones posibles al igual que la cama o la puerta". Authorization: "Vamos con la cámara estilo LoL, arrancá la iteración 2".
+- L2 Routing: inline (T2 depends on T1; no parallel units).

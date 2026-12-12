@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   NEED_MAX,
   STUDY_SECONDS_PER_SKILL,
+  canStartActivity,
   createInitialState,
   efficiency,
   setActivity,
@@ -107,5 +108,19 @@ describe('tick', () => {
   it('accumulates played time', () => {
     const { state } = tick(createInitialState(), 1500, ctx)
     expect(state.playedMs).toBe(1500)
+  })
+})
+
+describe('canStartActivity', () => {
+  it('blocks restoring activities when the need is almost full', () => {
+    expect(canStartActivity(createInitialState(), 'eat')).toBe(false)
+    expect(canStartActivity(withNeeds({ hunger: 50 }), 'eat')).toBe(true)
+    expect(canStartActivity(withNeeds({ energy: 99 }), 'sleep')).toBe(false)
+    expect(canStartActivity(withNeeds({ family: 10 }), 'family')).toBe(true)
+  })
+
+  it('always allows work and study', () => {
+    expect(canStartActivity(createInitialState(), 'work')).toBe(true)
+    expect(canStartActivity(withNeeds({ energy: 0 }), 'study')).toBe(true)
   })
 })

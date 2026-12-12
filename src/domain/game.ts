@@ -52,6 +52,14 @@ export function setActivity(state: GameState, activity: ActivityId): GameState {
   return { ...state, activity }
 }
 
+/** A restoring activity can only start when its need has room to recover. */
+const RESTORE_START_LIMIT = NEED_MAX * 0.95
+
+export function canStartActivity(state: GameState, activity: ActivityId): boolean {
+  const restore = RESTORES[activity]
+  return !restore || state.needs[restore.need] < RESTORE_START_LIMIT
+}
+
 /** Productivity multiplier in [0.25, 1]: full while every need is at least half full. */
 export function efficiency(needs: Needs): number {
   const lowest = Math.min(needs.hunger, needs.energy, needs.family)
