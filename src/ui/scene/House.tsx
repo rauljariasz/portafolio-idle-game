@@ -1,6 +1,6 @@
 import { useFrame } from '@react-three/fiber'
-import { useRef } from 'react'
-import type { Group, Material, Mesh } from 'three'
+import { useMemo, useRef } from 'react'
+import { Shape, type Group, type Material, type Mesh } from 'three'
 import { FURNITURE, HOUSE, WALL_BOXES } from '../../world/layout'
 import type { Box } from '../../world/movement'
 import { Block } from './Block'
@@ -74,21 +74,67 @@ function Wall({ box }: { box: Box }) {
   )
 }
 
+const ROOF = {
+  overhang: 0.6,
+  height: 2.2,
+  thickness: 0.18,
+  color: '#b0413e',
+  tileColor: '#963532',
+  ridgeColor: '#7a2a28',
+  gableColor: '#e8dcc4',
+} as const
+
+/**
+ * Gable roof: two sloped panels meeting at a ridge along X, triangular gables closing the ends.
+ * Tile rows are thin strips on each slope so the roof reads as a roof from a high camera.
+ */
 function Roof() {
-  // A 4-sided cone rotated 45° is a hip roof; scale it to cover the walls with some overhang.
-  const overhang = 1
+  const halfDepth = HOUSE.depth / 2 + ROOF.overhang
+  const slopeLength = Math.hypot(halfDepth, ROOF.height)
+  const slopeAngle = Math.atan2(ROOF.height, halfDepth)
+  const length = HOUSE.width + ROOF.overhang * 2
+  const tileRows = 6
+
+  const gable = useMemo(() => {
+    const shape = new Shape()
+    shape.moveTo(-HOUSE.depth / 2, 0)
+    shape.lineTo(HOUSE.depth / 2, 0)
+    shape.lineTo(0, ROOF.height * (HOUSE.depth / 2) / halfDepth)
+    shape.closePath()
+    return shape
+  }, [halfDepth])
+
   return (
     <group position={[0, HOUSE.wallHeight, 0]}>
-      <mesh
-        position={[0, 0.75, 0]}
-        rotation={[0, Math.PI / 4, 0]}
-        scale={[(HOUSE.width + overhang) / Math.SQRT2, 1.5, (HOUSE.depth + overhang) / Math.SQRT2]}
-        castShadow
-      >
-        <coneGeometry args={[1, 1, 4]} />
-        <meshLambertMaterial color="#b0413e" flatShading />
-      </mesh>
-      <Block size={[0.6, 1.4, 0.6]} position={[2.6, 0.9, -1.5]} color="#7a7a85" />
+      {[1, -1].map((side) => (
+        // side = 1 is the south slope (facing the camera), -1 the north slope.
+        <group key={side} position={[0, ROOF.height / 2, (side * halfDepth) / 2]} rotation={[side * slopeAngle, 0, 0]}>
+          <Block size={[length, ROOF.thickness, slopeLength]} color={ROOF.color} />
+          {Array.from({ length: tileRows }, (_, i) => (
+            <Block
+              key={i}
+              size={[length, 0.06, 0.12]}
+              position={[0, ROOF.thickness / 2 + 0.02, -slopeLength / 2 + ((i + 0.5) * slopeLength) / tileRows]}
+              color={ROOF.tileColor}
+              castShadow={false}
+            />
+          ))}
+        </group>
+      ))}
+      <Block size={[length + 0.1, 0.25, 0.4]} position={[0, ROOF.height + 0.05, 0]} color={ROOF.ridgeColor} />
+      {[1, -1].map((side) => (
+        <mesh
+          key={`gable${side}`}
+          // The extrusion grows toward +x, so each gable starts at the inner face of its wall.
+          position={[side === 1 ? HOUSE.width / 2 - HOUSE.wallThickness : -HOUSE.width / 2, 0, 0]}
+          rotation={[0, Math.PI / 2, 0]}
+          castShadow
+        >
+          <extrudeGeometry args={[gable, { depth: HOUSE.wallThickness, bevelEnabled: false }]} />
+          <meshLambertMaterial color={ROOF.gableColor} flatShading />
+        </mesh>
+      ))}
+      <Block size={[0.6, 1.6, 0.6]} position={[2.6, 1.3, -1.6]} color="#7a7a85" />
     </group>
   )
 }
