@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createInitialState, setActivity } from '../domain/game'
-import { SAVE_KEY, createLocalStorageSaveRepository } from './localStorageSaveRepository'
+import { SAVE_KEY, SAVE_VERSION, createLocalStorageSaveRepository } from './localStorageSaveRepository'
 
 function memoryStorage(): Storage {
   const data = new Map<string, string>()
@@ -17,7 +17,7 @@ function memoryStorage(): Storage {
 describe('localStorage save repository', () => {
   it('round-trips a saved game', () => {
     const repo = createLocalStorageSaveRepository(memoryStorage())
-    const game = { state: { ...setActivity(createInitialState(), 'study'), earnedSkillIds: ['rust'] }, savedAt: 42 }
+    const game = { state: { ...setActivity(createInitialState(), 'study'), earnedSkillIds: ['rust'], skillLevels: { rust: 1 } }, savedAt: 42 }
     repo.save(game)
     expect(repo.load()).toEqual(game)
   })
@@ -25,7 +25,7 @@ describe('localStorage save repository', () => {
   it('stores a versioned envelope', () => {
     const storage = memoryStorage()
     createLocalStorageSaveRepository(storage).save({ state: createInitialState(), savedAt: 1 })
-    expect(JSON.parse(storage.getItem(SAVE_KEY) ?? '{}')).toMatchObject({ version: 1, savedAt: 1 })
+    expect(JSON.parse(storage.getItem(SAVE_KEY) ?? '{}')).toMatchObject({ version: SAVE_VERSION, savedAt: 1 })
   })
 
   it('returns null when nothing is saved', () => {
@@ -47,5 +47,66 @@ describe('localStorage save repository', () => {
     repo.save({ state: createInitialState(), savedAt: 1 })
     repo.clear()
     expect(repo.load()).toBeNull()
+  })
+})
+
+describe('save migrations', () => {
+  const v1State = {
+    activity: 'study',
+    needs: { hunger: 40, energy: 70, family: 55 },
+    money: 321.5,
+    studySeconds: 12,
+    earnedSkillIds: ['rust', 'evals'],
+    playedMs: 99_000,
+  }
+
+  it('migrates a v1 save to the current shape without losing progress', () => {
+    const storage = memoryStorage()
+    storage.setItem(SAVE_KEY, JSON.stringify({ version: 1, savedAt: 5, state: v1State }))
+    expect(createLocalStorageSaveRepository(storage).load()).toEqual({
+      savedAt: 5,
+      state: { ...v1State, skillLevels: { rust: 1, evals: 1 }, xp: 0, upgrades: [] },
+    })
+  })
+
+  it('writes the current version after loading a v1 save', () => {
+    const storage = memoryStorage()
+    storage.setItem(SAVE_KEY, JSON.stringify({ version: 1, savedAt: 5, state: v1State }))
+    const repo = createLocalStorageSaveRepository(storage)
+    repo.save(repo.load()!)
+    expect(JSON.parse(storage.getItem(SAVE_KEY) ?? '{}').version).toBe(SAVE_VERSION)
+  })
+
+  it('round-trips progression fields', () => {
+    const repo = createLocalStorageSaveRepository(memoryStorage())
+    const game = {
+      savedAt: 9,
+      state: { ...createInitialState(), xp: 2500, earnedSkillIds: ['rust'], skillLevels: { rust: 4 }, upgrades: ['coffee-machine', 'family-car'] as const },
+    }
+    repo.save(game)
+    expect(repo.load()).toEqual(game)
+  })
+
+  it('drops upgrades it does not know instead of discarding the whole save', () => {
+    const storage = memoryStorage()
+    const state = { ...createInitialState(), upgrades: ['coffee-machine', 'jetpack'] }
+    storage.setItem(SAVE_KEY, JSON.stringify({ version: SAVE_VERSION, savedAt: 1, state }))
+    expect(createLocalStorageSaveRepository(storage).load()?.state.upgrades).toEqual(['coffee-machine'])
+  })
+
+  it.each([
+    ['non-numeric xp', { ...createInitialState(), xp: 'lots' }],
+    ['skill without a level', { ...createInitialState(), earnedSkillIds: ['rust'], skillLevels: {} }],
+    ['non-numeric skill level', { ...createInitialState(), earnedSkillIds: ['rust'], skillLevels: { rust: 'max' } }],
+  ])('returns null for a current-version save with %s', (_label, state) => {
+    const storage = memoryStorage()
+    storage.setItem(SAVE_KEY, JSON.stringify({ version: SAVE_VERSION, savedAt: 1, state }))
+    expect(createLocalStorageSaveRepository(storage).load()).toBeNull()
+  })
+
+  it('returns null for a version from the future', () => {
+    const storage = memoryStorage()
+    storage.setItem(SAVE_KEY, JSON.stringify({ version: SAVE_VERSION + 1, savedAt: 1, state: createInitialState() }))
+    expect(createLocalStorageSaveRepository(storage).load()).toBeNull()
   })
 })
