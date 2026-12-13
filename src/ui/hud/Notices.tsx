@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { PROJECTS } from '../../content/projects'
 import { CAREER_LEVELS } from '../../domain/career'
 import type { Skill } from '../../domain/types'
 import { UPGRADES } from '../../domain/upgrades'
@@ -50,6 +51,12 @@ function Notice({ notice, findSkill, onDismiss }: { notice: GameNotice } & Omit<
       return (
         <p className="notice notice--legendary">
           Promoted! Raúl is now <strong>{CAREER_LEVELS[event.level]?.title}</strong>. Work pays more.
+        </p>
+      )
+    case 'project-unlocked':
+      return (
+        <p className="notice notice--epic">
+          Project unlocked: <strong>{PROJECTS.find((p) => p.id === event.projectId)?.title}</strong>. Open Projects to read it.
         </p>
       )
     case 'upgrade-bought':

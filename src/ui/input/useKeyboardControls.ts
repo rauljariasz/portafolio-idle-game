@@ -19,14 +19,15 @@ interface KeyboardControlsOptions {
   onInteract: () => void
   onOpenCv: () => void
   onOpenUpgrades: () => void
+  onOpenProjects: () => void
 }
 
-/** WASD / arrows move, E / Space / Enter interact, C opens the CV, U opens upgrades. */
-export function useKeyboardControls({ input, enabled, onInteract, onOpenCv, onOpenUpgrades }: KeyboardControlsOptions) {
+/** WASD / arrows move, E / Space / Enter interact, C opens the CV, U opens upgrades, P opens projects. */
+export function useKeyboardControls({ input, enabled, onInteract, onOpenCv, onOpenUpgrades, onOpenProjects }: KeyboardControlsOptions) {
   // Callbacks change often (they close over game state); keep them in refs so held keys survive re-renders.
-  const callbacks = useRef({ onInteract, onOpenCv, onOpenUpgrades })
+  const callbacks = useRef({ onInteract, onOpenCv, onOpenUpgrades, onOpenProjects })
   useEffect(() => {
-    callbacks.current = { onInteract, onOpenCv, onOpenUpgrades }
+    callbacks.current = { onInteract, onOpenCv, onOpenUpgrades, onOpenProjects }
   })
 
   useEffect(() => {
@@ -64,6 +65,8 @@ export function useKeyboardControls({ input, enabled, onInteract, onOpenCv, onOp
         callbacks.current.onOpenCv()
       } else if (e.code === 'KeyU') {
         callbacks.current.onOpenUpgrades()
+      } else if (e.code === 'KeyP') {
+        callbacks.current.onOpenProjects()
       }
     }
     const onUp = (e: KeyboardEvent) => {

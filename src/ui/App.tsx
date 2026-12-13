@@ -8,6 +8,7 @@ import { InteractionPrompt } from './hud/InteractionPrompt'
 import { Notices } from './hud/Notices'
 import { ICONS, PixelIcon } from './hud/PixelIcon'
 import { StatusPanel } from './hud/StatusPanel'
+import { ProjectsPanel } from './hud/ProjectsPanel'
 import { UpgradesPanel } from './hud/UpgradesPanel'
 import { createInputController } from './input/inputController'
 import { useKeyboardControls } from './input/useKeyboardControls'
@@ -25,9 +26,10 @@ export function App({ repo }: { repo: SaveRepository }) {
   const input = useMemo(createInputController, [])
   const touch = useMemo(() => window.matchMedia('(pointer: coarse)').matches, [])
   const [nearby, setNearby] = useState<Interactable | null>(null)
-  const [panel, setPanel] = useState<'cv' | 'upgrades' | null>(null)
+  const [panel, setPanel] = useState<'cv' | 'upgrades' | 'projects' | null>(null)
   const openCv = useCallback(() => setPanel('cv'), [])
   const openUpgrades = useCallback(() => setPanel('upgrades'), [])
+  const openProjects = useCallback(() => setPanel('projects'), [])
   const closePanel = useCallback(() => setPanel(null), [])
   const stopActivity = useCallback(() => startActivity('idle'), [startActivity])
 
@@ -36,7 +38,7 @@ export function App({ repo }: { repo: SaveRepository }) {
     if (state.activity === 'idle' && nearby && canStart) startActivity(nearby.activity)
   }, [state.activity, nearby, canStart, startActivity])
 
-  useKeyboardControls({ input, enabled: panel === null, onInteract: interact, onOpenCv: openCv, onOpenUpgrades: openUpgrades })
+  useKeyboardControls({ input, enabled: panel === null, onInteract: interact, onOpenCv: openCv, onOpenUpgrades: openUpgrades, onOpenProjects: openProjects })
 
   const earnedSkills = useMemo(
     () => state.earnedSkillIds.map(findSkill).filter((s) => s !== undefined),
@@ -60,15 +62,21 @@ export function App({ repo }: { repo: SaveRepository }) {
           <span className="hud-button__label">Upgrades</span>
           {!touch && <kbd>U</kbd>}
         </button>
+        <button type="button" className="panel hud-button" onClick={openProjects} aria-label="Open projects">
+          <PixelIcon grid={ICONS.projects} />
+          <span className="hud-button__label">Projects</span>
+          {!touch && <kbd>P</kbd>}
+        </button>
       </div>
       <Notices notices={notices} findSkill={findSkill} onDismiss={dismiss} />
       <InteractionPrompt activity={state.activity} nearby={nearby} canStart={canStart} touch={touch} onInteract={interact} />
       {touch && panel === null && <VirtualJoystick input={input} />}
-      {!touch && <p className="controls-hint">WASD / arrows to move · E to interact · C CV · U upgrades</p>}
+      {!touch && <p className="controls-hint">WASD / arrows to move · E to interact · C CV · U upgrades · P projects</p>}
       {panel === 'cv' && (
         <CvPanel earnedSkills={earnedSkills} skillLevels={state.skillLevels} onClose={closePanel} onReset={resetGame} />
       )}
       {panel === 'upgrades' && <UpgradesPanel state={state} onBuy={buy} onClose={closePanel} />}
+      {panel === 'projects' && <ProjectsPanel state={state} onClose={closePanel} />}
     </main>
   )
 }

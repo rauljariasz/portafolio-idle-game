@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { resumeGame } from '../application/gameSession'
 import type { SaveRepository } from '../application/ports'
+import { PROJECTS } from '../content/projects'
 import { SKILL_POOL } from '../content/skillPool'
 import { setActivity, tick, type TickContext } from '../domain/game'
+import { newlyUnlocked } from '../domain/projects'
 import { buyUpgrade, type BuyResult } from '../domain/upgrades'
 import type { ActivityId, GameEvent, GameState, UpgradeId } from '../domain/types'
 
@@ -16,11 +18,18 @@ export interface GameNotice {
     | GameEvent
     | { type: 'welcome-back'; offlineMs: number; skillsLearned: number; levelUps: number }
     | { type: 'upgrade-bought'; upgrade: UpgradeId }
+    | { type: 'project-unlocked'; projectId: string }
 }
 
 /** Container hook: owns the game loop, autosave and event notices. UI components stay presentational. */
 export function useGame(repo: SaveRepository) {
-  const [initial] = useState(() => resumeGame(repo.load(), Date.now(), ctx))
+  const [initial] = useState(() => {
+    const saved = repo.load()
+    const resumed = resumeGame(saved, Date.now(), ctx)
+    // Projects only count as unlocked "while away" when there was a save to compare against.
+    const unlocked = saved ? newlyUnlocked(PROJECTS, saved.state, resumed.state) : []
+    return { ...resumed, unlocked }
+  })
   const stateRef = useRef<GameState>(initial.state)
   const [state, setState] = useState<GameState>(initial.state)
   const [notices, setNotices] = useState<GameNotice[]>([])
@@ -51,8 +60,9 @@ export function useGame(repo: SaveRepository) {
     const skillsLearned = initial.events.filter((e) => e.type === 'skill-learned').length
     const levelUps = initial.events.filter((e) => e.type === 'skill-leveled').length
     const promotions = initial.events.filter((e) => e.type === 'career-up')
-    if (initial.offlineMs > 60_000 || skillsLearned > 0 || levelUps > 0) {
-      notify([{ type: 'welcome-back', offlineMs: initial.offlineMs, skillsLearned, levelUps }, ...promotions])
+    const unlocks = initial.unlocked.map((projectId) => ({ type: 'project-unlocked' as const, projectId }))
+    if (initial.offlineMs > 60_000 || skillsLearned > 0 || levelUps > 0 || unlocks.length > 0) {
+      notify([{ type: 'welcome-back', offlineMs: initial.offlineMs, skillsLearned, levelUps }, ...promotions, ...unlocks])
     }
   }, [initial, notify])
 
@@ -63,10 +73,12 @@ export function useGame(repo: SaveRepository) {
       const now = Date.now()
       const delta = now - last
       last = now
-      const result = tick(stateRef.current, delta, ctx)
+      const before = stateRef.current
+      const result = tick(before, delta, ctx)
       stateRef.current = result.state
       setState(result.state)
-      notify(result.events)
+      const unlocks = newlyUnlocked(PROJECTS, before, result.state).map((projectId) => ({ type: 'project-unlocked' as const, projectId }))
+      notify([...result.events, ...unlocks])
       sinceSave += delta
       if (sinceSave >= AUTOSAVE_INTERVAL_MS) {
         sinceSave = 0
