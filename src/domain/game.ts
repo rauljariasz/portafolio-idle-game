@@ -1,5 +1,7 @@
-import { rollSkill } from './skills'
+import { XP_PER_SECOND, careerLevel, incomeMultiplier } from './career'
+import { rollStudyOutcome } from './skills'
 import type { ActivityId, GameEvent, GameState, NeedKey, Needs, Rng, Skill } from './types'
+import { modifiers } from './upgrades'
 
 export const NEED_MAX = 100
 export const STUDY_SECONDS_PER_SKILL = 60
@@ -44,6 +46,9 @@ export function createInitialState(): GameState {
     money: 0,
     studySeconds: 0,
     earnedSkillIds: [],
+    skillLevels: {},
+    xp: 0,
+    upgrades: [],
     playedMs: 0,
   }
 }
@@ -70,7 +75,7 @@ export function efficiency(needs: Needs): number {
 
 /** Advances the game by `deltaMs`, in steps of at most one second. Pure: returns a new state. */
 export function tick(state: GameState, deltaMs: number, ctx: TickContext): TickResult {
-  let current: GameState = { ...state, needs: { ...state.needs }, earnedSkillIds: [...state.earnedSkillIds] }
+  let current: GameState = { ...state, needs: { ...state.needs }, earnedSkillIds: [...state.earnedSkillIds], skillLevels: { ...state.skillLevels } }
   const events: GameEvent[] = []
   let remaining = Math.max(0, deltaMs)
 
@@ -87,15 +92,16 @@ function step(state: GameState, seconds: number, ctx: TickContext, events: GameE
   const { activity, needs } = state
   const eff = efficiency(needs)
   const multipliers = DECAY_MULTIPLIERS[activity] ?? {}
+  const mods = modifiers(state.upgrades)
 
   for (const key of Object.keys(needs) as NeedKey[]) {
-    const decay = DECAY_PER_SECOND[key] * (multipliers[key] ?? 1) * seconds
+    const decay = DECAY_PER_SECOND[key] * (multipliers[key] ?? 1) * mods.decay[key] * seconds
     needs[key] = clampNeed(needs[key] - decay)
   }
 
   const restore = RESTORES[activity]
   if (restore) {
-    needs[restore.need] = clampNeed(needs[restore.need] + restore.perSecond * seconds)
+    needs[restore.need] = clampNeed(needs[restore.need] + restore.perSecond * mods.restore[restore.need] * seconds)
     if (needs[restore.need] >= NEED_MAX) {
       events.push({ type: 'activity-finished', activity })
       return { ...state, activity: 'idle' }
@@ -103,27 +109,44 @@ function step(state: GameState, seconds: number, ctx: TickContext, events: GameE
   }
 
   if (activity === 'work') {
-    return { ...state, money: state.money + MONEY_PER_SECOND * eff * seconds }
+    const earned = MONEY_PER_SECOND * eff * incomeMultiplier(state.xp) * mods.workIncome * seconds
+    return gainXp({ ...state, money: state.money + earned }, XP_PER_SECOND.work * eff * seconds, events)
   }
 
   if (activity === 'study') {
-    const studySeconds = state.studySeconds + eff * seconds
-    if (studySeconds < STUDY_SECONDS_PER_SKILL) return { ...state, studySeconds }
-
-    const skill = rollSkill(ctx.skillPool, state.earnedSkillIds, ctx.rng)
-    if (!skill) {
-      events.push({ type: 'pool-exhausted' })
-      return { ...state, activity: 'idle', studySeconds: 0 }
-    }
-    events.push({ type: 'skill-learned', skillId: skill.id })
-    return {
-      ...state,
-      studySeconds: studySeconds - STUDY_SECONDS_PER_SKILL,
-      earnedSkillIds: [...state.earnedSkillIds, skill.id],
-    }
+    const withXp = gainXp(state, XP_PER_SECOND.study * eff * seconds, events)
+    const studySeconds = state.studySeconds + eff * mods.studySpeed * seconds
+    if (studySeconds < STUDY_SECONDS_PER_SKILL) return { ...withXp, studySeconds }
+    return applyStudyOutcome({ ...withXp, studySeconds: studySeconds - STUDY_SECONDS_PER_SKILL }, ctx, events)
   }
 
   return state
+}
+
+function gainXp(state: GameState, amount: number, events: GameEvent[]): GameState {
+  const xp = state.xp + amount
+  const before = careerLevel(state.xp)
+  const after = careerLevel(xp)
+  if (after > before) events.push({ type: 'career-up', level: after })
+  return { ...state, xp }
+}
+
+function applyStudyOutcome(state: GameState, ctx: TickContext, events: GameEvent[]): GameState {
+  const outcome = rollStudyOutcome(ctx.skillPool, state.skillLevels, ctx.rng)
+  if (!outcome) {
+    events.push({ type: 'pool-exhausted' })
+    return { ...state, activity: 'idle', studySeconds: 0 }
+  }
+  if (outcome.kind === 'new') {
+    events.push({ type: 'skill-learned', skillId: outcome.skill.id })
+    return {
+      ...state,
+      earnedSkillIds: [...state.earnedSkillIds, outcome.skill.id],
+      skillLevels: { ...state.skillLevels, [outcome.skill.id]: 1 },
+    }
+  }
+  events.push({ type: 'skill-leveled', skillId: outcome.skillId, level: outcome.level })
+  return { ...state, skillLevels: { ...state.skillLevels, [outcome.skillId]: outcome.level } }
 }
 
 function clampNeed(value: number): number {

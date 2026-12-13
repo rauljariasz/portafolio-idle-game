@@ -8,7 +8,9 @@ import {
   setActivity,
   tick,
 } from './game'
+import { MAX_SKILL_LEVEL } from './skills'
 import type { GameState, Skill } from './types'
+import { incomeMultiplier } from './career'
 
 const pool: Skill[] = [
   { id: 'rust', name: 'Rust', category: 'programming', rarity: 'common' },
@@ -89,8 +91,12 @@ describe('study', () => {
     expect(state.studySeconds).toBeGreaterThan(0)
   })
 
-  it('stops studying when the pool is exhausted', () => {
-    const studying = { ...setActivity(createInitialState(), 'study'), earnedSkillIds: ['rust', 'evals'] }
+  it('stops studying only when every skill is owned at max level', () => {
+    const studying = {
+      ...setActivity(createInitialState(), 'study'),
+      earnedSkillIds: ['rust', 'evals'],
+      skillLevels: { rust: MAX_SKILL_LEVEL, evals: MAX_SKILL_LEVEL },
+    }
     const { state, events } = tick(studying, STUDY_SECONDS_PER_SKILL * SECOND, ctx)
     expect(state.activity).toBe('idle')
     expect(events).toContainEqual({ type: 'pool-exhausted' })
@@ -122,5 +128,54 @@ describe('canStartActivity', () => {
   it('always allows work and study', () => {
     expect(canStartActivity(createInitialState(), 'work')).toBe(true)
     expect(canStartActivity(withNeeds({ energy: 0 }), 'study')).toBe(true)
+  })
+})
+
+describe('study levels', () => {
+  it('records new skills at level 1', () => {
+    const { state } = tick(setActivity(createInitialState(), 'study'), STUDY_SECONDS_PER_SKILL * SECOND, ctx)
+    expect(state.skillLevels).toEqual({ rust: 1 })
+  })
+
+  it('levels up an owned skill instead of repeating it', () => {
+    const owned = { ...setActivity(createInitialState(), 'study'), earnedSkillIds: ['rust', 'evals'], skillLevels: { rust: 1, evals: 1 } }
+    const { state, events } = tick(owned, STUDY_SECONDS_PER_SKILL * SECOND, ctx)
+    expect(state.skillLevels).toEqual({ rust: 2, evals: 1 })
+    expect(state.earnedSkillIds).toEqual(['rust', 'evals'])
+    expect(events).toContainEqual({ type: 'skill-leveled', skillId: 'rust', level: 2 })
+  })
+})
+
+describe('career', () => {
+  it('earns XP while working and studying, not while idle', () => {
+    expect(tick(setActivity(createInitialState(), 'work'), 10 * SECOND, ctx).state.xp).toBeGreaterThan(0)
+    expect(tick(setActivity(createInitialState(), 'study'), 10 * SECOND, ctx).state.xp).toBeGreaterThan(0)
+    expect(tick(createInitialState(), 10 * SECOND, ctx).state.xp).toBe(0)
+  })
+
+  it('announces a promotion when crossing a level threshold', () => {
+    const almost = { ...setActivity(createInitialState(), 'work'), xp: 599.5 }
+    const { events } = tick(almost, 2 * SECOND, ctx)
+    expect(events).toContainEqual({ type: 'career-up', level: 1 })
+  })
+
+  it('pays more per second after a promotion', () => {
+    const junior = tick(setActivity(createInitialState(), 'work'), SECOND, ctx).state.money
+    const senior = tick({ ...setActivity(createInitialState(), 'work'), xp: 2000 }, SECOND, ctx).state.money
+    expect(senior / junior).toBeCloseTo(incomeMultiplier(2000))
+  })
+})
+
+describe('upgrades in the loop', () => {
+  it('boost work income', () => {
+    const base = tick(setActivity(createInitialState(), 'work'), SECOND, ctx).state.money
+    const boosted = tick({ ...setActivity(createInitialState(), 'work'), upgrades: ['second-monitor'] as const }, SECOND, ctx).state.money
+    expect(boosted).toBeGreaterThan(base)
+  })
+
+  it('slow need decay', () => {
+    const base = tick(createInitialState(), 10 * MINUTE, ctx).state.needs.energy
+    const withCoffee = tick({ ...createInitialState(), upgrades: ['coffee-machine'] as const }, 10 * MINUTE, ctx).state.needs.energy
+    expect(withCoffee).toBeGreaterThan(base)
   })
 })
