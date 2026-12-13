@@ -2,8 +2,9 @@
  * Raul's family as pure, testable behavior: where they hang out at home, how they wander,
  * and how they follow him in single file during the family walk. Rendering lives in ui/scene.
  */
-import { HOUSE_INTERIOR, WORLD_BOUNDS, isInside } from './layout'
+import { DOORWAYS, HOUSE_INTERIOR, WORLD_BOUNDS, isInside, roomAt, type Doorway } from './layout'
 import { moveWithCollisions, type Box, type Vec2 } from './movement'
+import { clearPath, detour } from './navigation'
 
 export type FamilyMemberId = 'partner' | 'older-son' | 'middle-son' | 'daughter'
 
@@ -24,22 +25,39 @@ export interface HomeSpot {
   point: Vec2
   yaw: number
   action: HomeAction
+  /** Who uses the spot. Kids play in their room, adults cook and read. */
+  for: 'anyone' | 'kids' | 'adults'
 }
 
-/** Places where family members hang out. Kept away from Raul's own activity spots. */
+const isKid = (id: FamilyMemberId) => (FAMILY_MEMBERS.find((m) => m.id === id)?.age ?? 0) < 18
+
+/** Places where family members hang out, room by room. Kept away from Raul's own activity spots. */
 export const HOME_SPOTS: HomeSpot[] = [
-  { point: { x: -3.2, z: 3.05 }, yaw: Math.PI, action: 'sit' }, // far side of the kitchen table
-  { point: { x: -1.9, z: 2 }, yaw: -Math.PI / 2, action: 'stand' }, // chatting by the table
-  { point: { x: 1, z: 0.8 }, yaw: 0.6, action: 'play' }, // rug
-  { point: { x: -0.4, z: 1.3 }, yaw: -2.4, action: 'play' }, // rug
-  { point: { x: 1.8, z: -2.5 }, yaw: Math.PI, action: 'read' }, // bookshelf corner
-  { point: { x: -4.2, z: -0.5 }, yaw: -Math.PI / 2, action: 'stand' }, // looking out the left window
-  { point: { x: 4.2, z: 0.4 }, yaw: Math.PI / 2, action: 'stand' }, // looking out the right window
-  { point: { x: 3.4, z: 2.7 }, yaw: -0.8, action: 'play' }, // toy corner
+  // Kitchen and dining: the table has five chairs, Raul eats on the near side.
+  { point: { x: -5.1, z: 2.25 }, yaw: 0, action: 'sit', for: 'anyone' },
+  { point: { x: -5.1, z: 4.35 }, yaw: Math.PI, action: 'sit', for: 'anyone' },
+  { point: { x: -4.1, z: 4.35 }, yaw: Math.PI, action: 'sit', for: 'anyone' },
+  { point: { x: -6.05, z: 3.3 }, yaw: Math.PI / 2, action: 'sit', for: 'anyone' },
+  { point: { x: -5.4, z: 0.75 }, yaw: Math.PI, action: 'stand', for: 'adults' }, // cooking
+  // Living: sofa and TV.
+  { point: { x: 4.4, z: 4.45 }, yaw: Math.PI, action: 'sit', for: 'anyone' },
+  { point: { x: 5.6, z: 4.45 }, yaw: Math.PI, action: 'sit', for: 'anyone' },
+  { point: { x: -0.6, z: 0.4 }, yaw: Math.PI / 2, action: 'stand', for: 'anyone' }, // watching TV
+  // Kids room.
+  { point: { x: 4.4, z: -2.4 }, yaw: 0.6, action: 'play', for: 'kids' },
+  { point: { x: 5.6, z: -2 }, yaw: -2.4, action: 'play', for: 'kids' },
+  { point: { x: 4.9, z: -4.3 }, yaw: Math.PI, action: 'play', for: 'kids' }, // toy chest
+  { point: { x: 2.95, z: -2.7 }, yaw: 0, action: 'read', for: 'anyone' }, // by the bunk bed
+  // Bedroom.
+  { point: { x: -3.2, z: -4.3 }, yaw: Math.PI / 2, action: 'stand', for: 'adults' }, // dresser mirror
+  { point: { x: -6.5, z: -1.3 }, yaw: -Math.PI / 2, action: 'stand', for: 'adults' }, // wardrobe
+  { point: { x: -4, z: -1.8 }, yaw: Math.PI, action: 'read', for: 'adults' },
+  // Bathroom.
+  { point: { x: 0.6, z: -3.6 }, yaw: Math.PI, action: 'stand', for: 'anyone' },
 ]
 
-export const DOOR_INSIDE: Vec2 = { x: 0, z: 3.1 }
-export const DOOR_OUTSIDE: Vec2 = { x: 0, z: 5 }
+/** Where the family walk starts: in the hall, just inside the front door. */
+export const DOOR_INSIDE: Vec2 = { x: 0, z: 4.4 }
 export const SIDEWALK_Z = 12.1
 const SIDEWALK_ENTRY: Vec2 = { x: 0, z: SIDEWALK_Z }
 const SIDEWALK_HALF_LENGTH = 16
@@ -60,27 +78,63 @@ export function routePoint(distance: number): Vec2 {
 }
 
 const onSidewalk = (p: Vec2) => p.z > SIDEWALK_Z - 0.6
-const inDoorColumn = (p: Vec2) => Math.abs(p.x) < 0.5
 
-/**
- * Where to head next to reach `target` using only the door, the garden path and the sidewalk.
- * Monotonic by construction so a walker never oscillates between two waypoints.
- */
-export function nextWaypoint(from: Vec2, target: Vec2): Vec2 {
-  const fromInside = isInside(from, HOUSE_INTERIOR)
-  const targetInside = isInside(target, HOUSE_INTERIOR)
-  if (fromInside && !targetInside) {
-    return inDoorColumn(from) && from.z > DOOR_INSIDE.z - 0.3 ? DOOR_OUTSIDE : DOOR_INSIDE
-  }
-  if (!fromInside && targetInside) {
-    if (onSidewalk(from) && Math.abs(from.x) > 0.3) return SIDEWALK_ENTRY
-    return inDoorColumn(from) && from.z < DOOR_OUTSIDE.z + 0.3 ? DOOR_INSIDE : DOOR_OUTSIDE
-  }
-  if (!fromInside && onSidewalk(from) !== onSidewalk(target)) {
+/** How far from the wall the approach points of a doorway are. */
+const DOOR_APPROACH = 0.6
+/** Within this box around a doorway a walker commits to crossing it. */
+const CORRIDOR = { halfWidth: 0.45, depth: DOOR_APPROACH + 0.1 }
+
+/** Approach point on the room side (`toHall` false) or the hall side (`toHall` true). */
+function doorSide(door: Doorway, toHall: boolean): Vec2 {
+  const sign = toHall ? 1 : -1
+  return { x: door.center.x + door.normal.x * DOOR_APPROACH * sign, z: door.center.z + door.normal.z * DOOR_APPROACH * sign }
+}
+
+function inCorridor(p: Vec2, door: Doorway): boolean {
+  const dx = p.x - door.center.x
+  const dz = p.z - door.center.z
+  const along = Math.abs(dx * door.normal.x + dz * door.normal.z)
+  const lateral = Math.abs(dx * door.normal.z - dz * door.normal.x)
+  return along < CORRIDOR.depth && lateral < CORRIDOR.halfWidth
+}
+
+/** Crosses `door`: head to the near approach point, and once lined up in the doorway, to the far one. */
+function cross(from: Vec2, door: Doorway, toHall: boolean): Vec2 {
+  return inCorridor(from, door) ? doorSide(door, toHall) : doorSide(door, !toHall)
+}
+
+/** Outdoors the family only uses the garden path and the sidewalk. */
+function outdoorWaypoint(from: Vec2, target: Vec2): Vec2 {
+  if (onSidewalk(from) !== onSidewalk(target)) {
     if (onSidewalk(from) && Math.abs(from.x) > 0.3) return SIDEWALK_ENTRY
     if (!onSidewalk(from) && Math.abs(target.x) > 0.3 && from.z < SIDEWALK_Z - 0.3) return SIDEWALK_ENTRY
   }
   return target
+}
+
+/**
+ * Where to head next to reach `target`. Every room opens onto the hall, so the route is: leave the
+ * current room through its doorway, cross the hall, enter the target room. Outdoors, only the garden
+ * path and the sidewalk are used. Monotonic by construction, so walkers never oscillate.
+ */
+export function nextWaypoint(from: Vec2, target: Vec2): Vec2 {
+  const waypoint = roomWaypoint(from, target)
+  if (roomAt(from) === 'outside' || clearPath(from, waypoint, FAMILY_RADIUS)) return waypoint
+  return detour(from, waypoint, FAMILY_RADIUS)
+}
+
+/** Room-level route: which doorway or point to head for, ignoring furniture. */
+function roomWaypoint(from: Vec2, target: Vec2): Vec2 {
+  const here = roomAt(from)
+  const there = roomAt(target)
+  if (here === there) return here === 'outside' ? outdoorWaypoint(from, target) : target
+  if (here !== 'hall') {
+    const door = DOORWAYS[here]
+    if (here === 'outside' && !inCorridor(from, door)) return outdoorWaypoint(from, doorSide(door, false))
+    return cross(from, door, true)
+  }
+  if (there === 'hall') return target // unreachable: handled by here === there
+  return cross(from, DOORWAYS[there], false)
 }
 
 export type MemberMode = 'resting' | 'walking' | 'following'
@@ -110,7 +164,7 @@ const STUCK_LIMIT = 1.5
 export function createFamily(rng: () => number): MemberState[] {
   const claimed: number[] = []
   return FAMILY_MEMBERS.map(({ id }) => {
-    const spot = pickFreeSpot(claimed, rng)
+    const spot = pickFreeSpot(id, claimed, rng)
     claimed.push(spot)
     const home = HOME_SPOTS[spot]!
     return { id, position: { ...home.point }, heading: home.yaw, mode: 'resting', spot, restLeft: rng() * 6, stuckFor: 0 }
@@ -179,11 +233,13 @@ function walkToward(member: MemberState, target: Vec2, speed: number, colliders:
 }
 
 function goToNewSpot(member: MemberState, claimed: readonly number[], rng: () => number): MemberState {
-  const spot = pickFreeSpot([...claimed, member.spot], rng)
+  const spot = pickFreeSpot(member.id, [...claimed, member.spot], rng)
   return { ...member, mode: 'walking', spot, restLeft: 0, stuckFor: 0 }
 }
 
-function pickFreeSpot(claimed: readonly number[], rng: () => number): number {
-  const free = HOME_SPOTS.map((_, i) => i).filter((i) => !claimed.includes(i))
+function pickFreeSpot(id: FamilyMemberId, claimed: readonly number[], rng: () => number): number {
+  const kid = isKid(id)
+  const suits = (spot: HomeSpot) => spot.for === 'anyone' || (spot.for === 'kids') === kid
+  const free = HOME_SPOTS.map((_, i) => i).filter((i) => !claimed.includes(i) && suits(HOME_SPOTS[i]!))
   return free[Math.floor(rng() * free.length)] ?? 0
 }

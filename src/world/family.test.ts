@@ -13,8 +13,8 @@ import {
   type FamilyContext,
   type MemberState,
 } from './family'
-import { COLLIDERS, HOUSE_INTERIOR, isInside } from './layout'
-import { collides } from './movement'
+import { COLLIDERS, DOORWAYS, HOUSE_INTERIOR, WORLD_BOUNDS, isInside, roomAt } from './layout'
+import { collides, moveWithCollisions } from './movement'
 import { seededRandom } from './seededRandom'
 
 const DT = 0.1
@@ -89,9 +89,10 @@ describe('life at home', () => {
 
 describe('walk route', () => {
   it('starts at the door, goes down the path and then along the sidewalk', () => {
+    const pathLength = SIDEWALK_Z - DOOR_INSIDE.z
     expect(routePoint(0)).toEqual(DOOR_INSIDE)
-    expect(routePoint(9)).toEqual({ x: 0, z: SIDEWALK_Z })
-    expect(routePoint(14)).toEqual({ x: 5, z: SIDEWALK_Z })
+    expect(routePoint(pathLength)).toEqual({ x: 0, z: SIDEWALK_Z })
+    expect(routePoint(pathLength + 5)).toEqual({ x: 5, z: SIDEWALK_Z })
   })
 
   it('is continuous and clear of obstacles', () => {
@@ -110,16 +111,65 @@ describe('walk route', () => {
 })
 
 describe('nextWaypoint', () => {
-  it('leaves the house through the door', () => {
-    expect(nextWaypoint({ x: -3, z: 0 }, { x: 0, z: 8 })).toEqual(DOOR_INSIDE)
+  const kitchenDoor = DOORWAYS.kitchen
+
+  it('leaves a room through its doorway', () => {
+    const waypoint = nextWaypoint({ x: -3, z: 4.6 }, { x: 0, z: 8 })
+    expect(roomAt(waypoint)).toBe('kitchen')
+    expect(Math.hypot(waypoint.x - kitchenDoor.center.x, waypoint.z - kitchenDoor.center.z)).toBeLessThan(1)
+  })
+
+  it('crosses the doorway once lined up with it', () => {
+    const lined = { x: kitchenDoor.center.x - 0.6, z: kitchenDoor.center.z }
+    expect(roomAt(nextWaypoint(lined, { x: 5, z: 4 }))).toBe('hall')
   })
 
   it('comes back from the sidewalk through the path, not across the yard', () => {
     expect(nextWaypoint({ x: 9, z: SIDEWALK_Z }, { x: -3, z: 0 })).toEqual({ x: 0, z: SIDEWALK_Z })
   })
 
-  it('goes straight when nothing is in the way', () => {
-    expect(nextWaypoint({ x: -3, z: 0 }, { x: 2, z: 1 })).toEqual({ x: 2, z: 1 })
+  it('walks around furniture instead of through it', () => {
+    const across = nextWaypoint({ x: -5.1, z: 2.25 }, { x: -5.1, z: 4.35 })
+    expect(across).not.toEqual({ x: -5.1, z: 4.35 })
+    expect(collides(across, COLLIDERS, FAMILY_RADIUS)).toBe(false)
+  })
+
+  it('goes straight within the same room', () => {
+    expect(nextWaypoint({ x: -6.5, z: 4.6 }, { x: -6.5, z: 1 })).toEqual({ x: -6.5, z: 1 })
+  })
+
+  it('reaches every home spot from every other one through the doorways', () => {
+    for (const from of HOME_SPOTS) {
+      for (const to of HOME_SPOTS) {
+        if (from === to) continue
+        let position = from.point
+        for (let t = 0; t < 40 && Math.hypot(to.point.x - position.x, to.point.z - position.z) > 0.08; t += DT) {
+          const waypoint = nextWaypoint(position, to.point)
+          const dx = waypoint.x - position.x
+          const dz = waypoint.z - position.z
+          const distance = Math.hypot(dx, dz)
+          if (distance < 1e-6) break
+          const step = Math.min(distance, 1.6 * DT)
+          position = moveWithCollisions(position, { x: (dx / distance) * step, z: (dz / distance) * step }, COLLIDERS, WORLD_BOUNDS, FAMILY_RADIUS)
+        }
+        expect(Math.hypot(to.point.x - position.x, to.point.z - position.z), `${JSON.stringify(from.point)} -> ${JSON.stringify(to.point)}`).toBeLessThan(0.08)
+      }
+    }
+  })
+})
+
+describe('home spot assignment', () => {
+  it('keeps kids-only spots for kids and adults-only spots for adults', () => {
+    const { history } = simulate(createFamily(seededRandom(8)), 200, () => home, 12)
+    for (const frame of history) {
+      for (const member of frame) {
+        const spot = HOME_SPOTS[member.spot]
+        if (!spot) continue
+        const kid = member.id !== 'partner'
+        if (spot.for === 'kids') expect(kid, member.id).toBe(true)
+        if (spot.for === 'adults') expect(kid, member.id).toBe(false)
+      }
+    }
   })
 })
 

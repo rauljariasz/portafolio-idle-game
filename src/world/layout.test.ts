@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { BUSHES, CAR_SPOT, COLLIDERS, HOUSE_INTERIOR, collidersFor, INTERACTABLES, PLAYER_RADIUS, SPAWN, WORLD_BOUNDS, findNearbyInteractable, isInside } from './layout'
+import { BUSHES, CAR_SPOT, COLLIDERS, DOORWAYS, HOUSE_INTERIOR, INNER_WALL_BOXES, ROOMS, collidersFor, roomAt, INTERACTABLES, PLAYER_RADIUS, SPAWN, WORLD_BOUNDS, findNearbyInteractable, isInside } from './layout'
 import { collides } from './movement'
 
 describe('world layout', () => {
@@ -63,5 +63,30 @@ describe('collidersFor', () => {
     for (const point of [SPAWN, ...INTERACTABLES.map((i) => i.standPoint)]) {
       expect(collides(point, all, PLAYER_RADIUS)).toBe(false)
     }
+  })
+})
+
+describe('floor plan', () => {
+  it('puts each activity in its room', () => {
+    const roomOf = (activity: string) => roomAt(INTERACTABLES.find((i) => i.activity === activity)!.standPoint)
+    expect(roomOf('work')).toBe('office')
+    expect(roomOf('study')).toBe('office')
+    expect(roomOf('eat')).toBe('kitchen')
+    expect(roomOf('sleep')).toBe('bedroom')
+    expect(roomOf('family')).toBe('hall')
+  })
+
+  it('leaves every doorway open and walls around it', () => {
+    for (const door of Object.values(DOORWAYS)) {
+      expect(collides(door.center, COLLIDERS, PLAYER_RADIUS), JSON.stringify(door.center)).toBe(false)
+      const side = { x: door.center.x + door.normal.z * (door.width / 2 + 0.3), z: door.center.z + door.normal.x * (door.width / 2 + 0.3) }
+      expect(collides(side, COLLIDERS, 0.05), `wall next to ${JSON.stringify(door.center)}`).toBe(true)
+    }
+  })
+
+  it('separates rooms with interior walls', () => {
+    expect(INNER_WALL_BOXES.length).toBeGreaterThan(5)
+    const bedroomCenter = { x: (ROOMS.bedroom.minX + ROOMS.bedroom.maxX) / 2, z: -0.7 }
+    expect(collides(bedroomCenter, INNER_WALL_BOXES, 0.05)).toBe(true)
   })
 })
