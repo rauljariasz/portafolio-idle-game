@@ -40,8 +40,8 @@ export const HOME_SPOTS: HomeSpot[] = [
   { point: { x: -6.05, z: 3.3 }, yaw: Math.PI / 2, action: 'sit', for: 'anyone' },
   { point: { x: -5.4, z: 0.75 }, yaw: Math.PI, action: 'stand', for: 'adults' }, // cooking
   // Living: sofa and TV.
-  { point: { x: 4.4, z: 4.45 }, yaw: Math.PI, action: 'sit', for: 'anyone' },
-  { point: { x: 5.6, z: 4.45 }, yaw: Math.PI, action: 'sit', for: 'anyone' },
+  { point: { x: 4.4, z: 4.5 }, yaw: Math.PI, action: 'sit', for: 'anyone' },
+  { point: { x: 5.6, z: 4.5 }, yaw: Math.PI, action: 'sit', for: 'anyone' },
   { point: { x: -0.6, z: 0.4 }, yaw: Math.PI / 2, action: 'stand', for: 'anyone' }, // watching TV
   // Kids room.
   { point: { x: 4.4, z: -2.4 }, yaw: 0.6, action: 'play', for: 'kids' },

@@ -1,16 +1,28 @@
 import { useFrame } from '@react-three/fiber'
 import { useMemo, useRef } from 'react'
 import { Shape, type Group, type Material, type Mesh } from 'three'
-import { FURNITURE, HOUSE, WALL_BOXES } from '../../world/layout'
-import type { Box } from '../../world/movement'
-import { Block } from './Block'
 import type { UpgradeId } from '../../domain/types'
+import { DOORWAYS, HOUSE, INNER_WALL_BOXES, ROOMS, WALL_BOXES } from '../../world/layout'
+import type { Box } from '../../world/movement'
+import { Block, OwnMaterials } from './Block'
+import { StaticMerge } from './StaticMerge'
+import { Bathroom } from './house/Bathroom'
+import { Bedroom } from './house/Bedroom'
+import { Hall } from './house/Hall'
+import { KidsRoom } from './house/KidsRoom'
+import { Kitchen } from './house/Kitchen'
+import { Office } from './house/Office'
+import { CHECKER, FACE, PLANKS, PatternFloor, WallPaint, WallWindow } from './house/parts'
 import type { PlayerTracker } from './Player'
 
 const WALL_COLOR = '#e8dcc4'
+const INNER_WALL_COLOR = '#f1e8d6'
+const INNER_WALL_CAP = '#cdb894'
+const DOOR_FRAME = '#8a5e33'
 const FRONT_WALL_MIN_Z = HOUSE.depth / 2 - HOUSE.wallThickness
+const PAINT_HEIGHT = HOUSE.wallHeight - 0.2
 
-/** House with furniture. Roof and front walls fade out while Raul is inside (cutaway view). */
+/** Six-room dollhouse. Roof and front walls fade out while Raul is inside (cutaway view). */
 export function House({ tracker, upgrades }: { tracker: PlayerTracker; upgrades: readonly UpgradeId[] }) {
   const has = (id: UpgradeId) => upgrades.includes(id)
   const occluders = useRef<Group>(null)
@@ -39,40 +51,125 @@ export function House({ tracker, upgrades }: { tracker: PlayerTracker; upgrades:
 
   return (
     <group>
-      {/* Wooden floor */}
-      <Block size={[HOUSE.width, 0.1, HOUSE.depth]} position={[0, 0.05, 0]} color="#9c6b43" />
-      {otherWalls.map((b, i) => (
-        <Wall key={i} box={b} />
-      ))}
-      <Windows />
-
-      <group ref={occluders}>
-        {frontWalls.map((b, i) => (
-          <Wall key={i} box={b} />
+      {/* Everything static, merged; rebuilt when an upgrade changes the furniture. */}
+      <StaticMerge key={upgrades.join()}>
+        <Floors />
+        <RoomPaint />
+        {otherWalls.map((b, i) => (
+          <Wall key={i} box={b} height={HOUSE.wallHeight} color={WALL_COLOR} />
         ))}
-        {/* Wall above the door */}
-        <Block size={[HOUSE.doorWidth, 0.7, HOUSE.wallThickness]} position={[0, HOUSE.wallHeight - 0.35, HOUSE.depth / 2 - HOUSE.wallThickness / 2]} color={WALL_COLOR} />
-        <Roof />
-      </group>
+        {INNER_WALL_BOXES.map((b, i) => (
+          <InnerWall key={i} box={b} />
+        ))}
+        <DoorFrames />
+        <WallWindow side="back" along={-5} curtains="#2f8f8a" />
+        <WallWindow side="back" along={6.2} width={1.2} curtains="#f2c84b" />
+        <WallWindow side="back" along={0.9} width={0.6} />
+        <WallWindow side="left" along={3.9} width={1.2} />
+        <WallWindow side="left" along={-3.8} width={1} />
+        <WallWindow side="right" along={3.3} width={1.2} />
+        <WallWindow side="right" along={-3.2} width={1} />
 
-      <Desk keyboard={has('mechanical-keyboard')} chair={has('ergonomic-chair')} secondMonitor={has('second-monitor')} />
-      <Bookshelf laptop={has('online-courses')} />
-      <Bed />
-      <KitchenTable coffee={has('coffee-machine')} mealPrep={has('meal-prep')} />
-      <Block size={[2.6, 0.04, 1.8]} position={[0.5, 0.12, 0.6]} color="#b0413e" castShadow={false} />
+        <Bedroom />
+        <Bathroom />
+        <KidsRoom />
+        <Kitchen coffee={has('coffee-machine')} mealPrep={has('meal-prep')} />
+        <Hall />
+        <Office keyboard={has('mechanical-keyboard')} chair={has('ergonomic-chair')} secondMonitor={has('second-monitor')} laptop={has('online-courses')} />
+      </StaticMerge>
+
+      <OwnMaterials.Provider value={true}>
+        <group ref={occluders}>
+          {frontWalls.map((b, i) => (
+            <Wall key={i} box={b} height={HOUSE.wallHeight} color={WALL_COLOR} />
+          ))}
+          {/* Wall above the door */}
+          <Block size={[HOUSE.doorWidth, 0.7, HOUSE.wallThickness]} position={[0, HOUSE.wallHeight - 0.35, HOUSE.depth / 2 - HOUSE.wallThickness / 2]} color={WALL_COLOR} />
+          <Roof />
+        </group>
+      </OwnMaterials.Provider>
     </group>
   )
 }
 
-function Wall({ box }: { box: Box }) {
+function Floors() {
+  const wood = ['#b98656', '#a3734a', '#ad7c50']
+  return (
+    <group>
+      {/* Base slab under the walls */}
+      <Block size={[HOUSE.width, 0.08, HOUSE.depth]} position={[0, 0.03, 0]} color="#7a5638" castShadow={false} />
+      <PatternFloor area={ROOMS.bedroom} palette={wood} pattern={PLANKS.pattern} tile={0.3} />
+      <PatternFloor area={ROOMS.bath} palette={['#f4f7f8', '#a9d4e6']} pattern={CHECKER.pattern} tile={0.45} />
+      <PatternFloor area={ROOMS.kids} palette={['#d6a670', '#c0905d', '#cb9b66']} pattern={PLANKS.pattern} tile={0.3} />
+      <PatternFloor area={ROOMS.kitchen} palette={['#efe2c4', '#d4c095']} pattern={CHECKER.pattern} tile={0.5} />
+      <PatternFloor area={ROOMS.hall} palette={['#a8714a', '#8f5f3c', '#9c6843']} pattern={PLANKS.pattern} tile={0.3} />
+      <PatternFloor area={ROOMS.office} palette={['#9a6a45', '#82583a', '#8e6140']} pattern={PLANKS.pattern} tile={0.3} />
+    </group>
+  )
+}
+
+/** Each room gets its own wall color on the outer walls it touches. */
+function RoomPaint() {
+  const inset = 0.012
+  const back = FACE.back + inset
+  const left = FACE.left + inset
+  const right = FACE.right - inset
+  return (
+    <group>
+      <WallPaint from={[FACE.left, back]} to={[FACE.westRoomSide, back]} color="#eadbc2" height={PAINT_HEIGHT} facing="z" />
+      <WallPaint from={[left, FACE.back]} to={[left, FACE.midNorth]} color="#eadbc2" height={PAINT_HEIGHT} facing="x" />
+      <WallPaint from={[-1.9, back]} to={[1.9, back]} color="#e3f1f6" height={PAINT_HEIGHT} facing="z" />
+      <WallPaint from={[FACE.eastRoomSide, back]} to={[FACE.right, back]} color="#bfe0f2" height={PAINT_HEIGHT} facing="z" />
+      <WallPaint from={[right, FACE.back]} to={[right, FACE.midNorth]} color="#bfe0f2" height={PAINT_HEIGHT} facing="x" />
+      <WallPaint from={[left, FACE.midSouth]} to={[left, FACE.front]} color="#d3eae1" height={PAINT_HEIGHT} facing="x" />
+      <WallPaint from={[right, FACE.midSouth]} to={[right, FACE.front]} color="#dcd6ec" height={PAINT_HEIGHT} facing="x" />
+    </group>
+  )
+}
+
+function Wall({ box, height, color }: { box: Box; height: number; color: string }) {
   const width = box.maxX - box.minX
   const depth = box.maxZ - box.minZ
+  return <Block size={[width, height, depth]} position={[(box.minX + box.maxX) / 2, height / 2, (box.minZ + box.maxZ) / 2]} color={color} />
+}
+
+/** Low interior wall with a darker cap so the room outlines read from above. */
+function InnerWall({ box }: { box: Box }) {
+  const width = box.maxX - box.minX
+  const depth = box.maxZ - box.minZ
+  const h = HOUSE.innerWallHeight
+  const x = (box.minX + box.maxX) / 2
+  const z = (box.minZ + box.maxZ) / 2
   return (
-    <Block
-      size={[width, HOUSE.wallHeight, depth]}
-      position={[(box.minX + box.maxX) / 2, HOUSE.wallHeight / 2, (box.minZ + box.maxZ) / 2]}
-      color={WALL_COLOR}
-    />
+    <group>
+      <Block size={[width, h, depth]} position={[x, h / 2, z]} color={INNER_WALL_COLOR} />
+      <Block size={[width + 0.02, 0.05, depth + 0.02]} position={[x, h + 0.025, z]} color={INNER_WALL_CAP} castShadow={false} />
+    </group>
+  )
+}
+
+/** Wooden posts on both sides of every inner doorway, plus an open front door. */
+function DoorFrames() {
+  const inner = Object.entries(DOORWAYS).filter(([room]) => room !== 'outside')
+  return (
+    <group>
+      {inner.map(([room, door]) => {
+        const lateral = { x: door.normal.z, z: door.normal.x }
+        return [-1, 1].map((side) => (
+          <Block
+            key={`${room}${side}`}
+            size={[0.24, HOUSE.innerWallHeight + 0.1, 0.24]}
+            position={[door.center.x + lateral.x * side * (door.width / 2 + 0.06), (HOUSE.innerWallHeight + 0.1) / 2, door.center.z + lateral.z * side * (door.width / 2 + 0.06)]}
+            color={DOOR_FRAME}
+          />
+        ))
+      })}
+      {/* Front door, swung open against the inside of the wall. */}
+      <group position={[-HOUSE.doorWidth / 2 + 0.05, 0, FACE.front - 0.5]}>
+        <Block size={[0.07, 2.1, 0.9]} position={[0, 1.05, 0]} color="#7a4e2d" />
+        <Block size={[0.09, 0.1, 0.1]} position={[0.04, 1.05, -0.35]} color="#e8b04a" />
+      </group>
+    </group>
   )
 }
 
@@ -136,118 +233,8 @@ function Roof() {
           <meshLambertMaterial color={ROOF.gableColor} flatShading />
         </mesh>
       ))}
-      <Block size={[0.6, 1.6, 0.6]} position={[2.6, 1.3, -1.6]} color="#7a7a85" />
+      <Block size={[0.6, 1.6, 0.6]} position={[4.2, 1.3, -1.6]} color="#7a7a85" />
     </group>
   )
 }
 
-function Windows() {
-  const glass = '#9fd8ff'
-  const outsideX = HOUSE.width / 2 + 0.01
-  const outsideZ = -HOUSE.depth / 2 - 0.01
-  return (
-    <group>
-      <Block size={[1.4, 0.9, 0.06]} position={[-1.8, 1.7, outsideZ]} color={glass} castShadow={false} />
-      <Block size={[1.4, 0.9, 0.06]} position={[2.8, 1.7, outsideZ]} color={glass} castShadow={false} />
-      <Block size={[0.06, 0.9, 1.4]} position={[outsideX, 1.7, 1.5]} color={glass} castShadow={false} />
-      <Block size={[0.06, 0.9, 1.4]} position={[-outsideX, 1.7, -0.5]} color={glass} castShadow={false} />
-    </group>
-  )
-}
-
-function Desk({ keyboard, chair, secondMonitor }: { keyboard: boolean; chair: boolean; secondMonitor: boolean }) {
-  const { x, z, width, depth } = FURNITURE.desk
-  const chairColor = chair ? '#1b1d2a' : '#2f6fd6'
-  return (
-    <group position={[x, 0, z]}>
-      <Block size={[width, 0.12, depth]} position={[0, 0.95, 0]} color="#a0703f" />
-      <Block size={[0.12, 0.9, depth - 0.1]} position={[-width / 2 + 0.1, 0.45, 0]} color="#8a5e33" />
-      <Block size={[0.12, 0.9, depth - 0.1]} position={[width / 2 - 0.1, 0.45, 0]} color="#8a5e33" />
-      <Block size={[1.1, 0.7, 0.08]} position={[0, 1.5, -0.25]} color="#1b1d2a" />
-      <Block size={[0.95, 0.55, 0.02]} position={[0, 1.5, -0.2]} color="#3ddc97" castShadow={false} />
-      <Block size={[0.12, 0.3, 0.12]} position={[0, 1.1, -0.3]} color="#1b1d2a" />
-      <Block size={[0.7, 0.05, 0.25]} position={[0, 1.03, 0.15]} color={keyboard ? '#e8b04a' : '#2b2e3f'} />
-      {secondMonitor && (
-        <group position={[0.75, 0, 0]} rotation={[0, -0.35, 0]}>
-          <Block size={[0.8, 0.55, 0.08]} position={[0, 1.45, -0.2]} color="#1b1d2a" />
-          <Block size={[0.68, 0.43, 0.02]} position={[0, 1.45, -0.15]} color="#4aa3e8" castShadow={false} />
-          <Block size={[0.1, 0.25, 0.1]} position={[0, 1.1, -0.25]} color="#1b1d2a" />
-        </group>
-      )}
-      {/* Chair, pulled out so Raul can sit */}
-      <Block size={[0.6, 0.1, 0.6]} position={[0, 0.45, 0.95]} color={chairColor} />
-      <Block size={[0.6, chair ? 1 : 0.7, 0.1]} position={[0, chair ? 0.95 : 0.8, 1.25]} color={chairColor} />
-      <Block size={[0.08, 0.45, 0.08]} position={[0, 0.22, 0.95]} color="#1b1d2a" />
-    </group>
-  )
-}
-
-function Bookshelf({ laptop }: { laptop: boolean }) {
-  const { x, z, width, depth } = FURNITURE.bookshelf
-  const colors = ['#e8b04a', '#d1495b', '#3ddc97', '#4aa3e8', '#9b6bd6']
-  return (
-    <group position={[x, 0, z]}>
-      <Block size={[width, 2.2, depth]} position={[0, 0.75, 0]} color="#6b4423" />
-      {[0.55, 1.2, 1.85].map((y) =>
-        colors.map((color, i) => (
-          <Block key={`${y}-${i}`} size={[0.22, 0.45, 0.4]} position={[-0.6 + i * 0.3, y, 0.12]} color={color} />
-        )),
-      )}
-      {laptop && (
-        <group position={[0, 2.2, 0]}>
-          <Block size={[0.7, 0.05, 0.45]} position={[0, 0.03, 0]} color="#9a9aa8" />
-          <Block size={[0.7, 0.45, 0.04]} position={[0, 0.25, -0.2]} color="#9a9aa8" />
-          <Block size={[0.6, 0.36, 0.02]} position={[0, 0.25, -0.17]} color="#3ddc97" castShadow={false} />
-        </group>
-      )}
-    </group>
-  )
-}
-
-function Bed() {
-  const { x, z, width, depth } = FURNITURE.bed
-  return (
-    <group position={[x, 0, z]}>
-      <Block size={[width, 0.45, depth]} position={[0, 0.23, 0]} color="#5a3a22" />
-      <Block size={[width - 0.1, 0.2, depth - 0.1]} position={[0, 0.55, 0]} color="#e9e4f0" />
-      <Block size={[width - 0.1, 0.22, 1.5]} position={[0, 0.6, 0.5]} color="#4aa3e8" />
-      <Block size={[1, 0.18, 0.5]} position={[0, 0.72, -0.9]} color="#ffffff" />
-      <Block size={[width, 0.9, 0.15]} position={[0, 0.7, -depth / 2]} color="#5a3a22" />
-    </group>
-  )
-}
-
-function KitchenTable({ coffee, mealPrep }: { coffee: boolean; mealPrep: boolean }) {
-  const { x, z, width, depth } = FURNITURE.table
-  return (
-    <group position={[x, 0, z]}>
-      <Block size={[width, 0.1, depth]} position={[0, 0.85, 0]} color="#c08a54" />
-      {[
-        [-0.7, -0.5],
-        [0.7, -0.5],
-        [-0.7, 0.5],
-        [0.7, 0.5],
-      ].map(([lx = 0, lz = 0]) => (
-        <Block key={`${lx}${lz}`} size={[0.1, 0.85, 0.1]} position={[lx, 0.42, lz]} color="#8a5e33" />
-      ))}
-      <Block size={[0.4, 0.06, 0.4]} position={[0, 0.93, -0.25]} color="#ffffff" />
-      <Block size={[0.2, 0.14, 0.2]} position={[0, 1, -0.25]} color="#d1495b" />
-      {coffee && (
-        <group position={[0.55, 0.9, 0.25]}>
-          <Block size={[0.3, 0.45, 0.3]} position={[0, 0.22, 0]} color="#1b1d2a" />
-          <Block size={[0.12, 0.12, 0.12]} position={[0, 0.07, 0.18]} color="#ffffff" />
-        </group>
-      )}
-      {mealPrep &&
-        [-0.55, -0.25].map((mx) => (
-          <Block key={mx} size={[0.25, 0.15, 0.25]} position={[mx, 0.98, 0.3]} color="#3ddc97" />
-        ))}
-      {/* Chair on the near side */}
-      <Block size={[0.55, 0.1, 0.55]} position={[0, 0.45, -0.95]} color="#8a5e33" />
-      <Block size={[0.55, 0.7, 0.1]} position={[0, 0.8, -1.2]} color="#8a5e33" />
-      {/* Chair on the far side, used by the family */}
-      <Block size={[0.55, 0.1, 0.55]} position={[0, 0.45, 1.05]} color="#8a5e33" />
-      <Block size={[0.55, 0.7, 0.1]} position={[0, 0.8, 1.3]} color="#8a5e33" />
-    </group>
-  )
-}
