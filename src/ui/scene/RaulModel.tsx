@@ -4,7 +4,19 @@ import type { Group } from 'three'
 import type { Posture } from '../../world/layout'
 import { Block } from './Block'
 
-const COLORS = { skin: '#c68e6a', hair: '#2b1d14', hoodie: '#2f6fd6', pants: '#2a2a3a', shoes: '#151515', book: '#d1495b' }
+/** Palette taken from Raul's reference photo: black tee, warm tan skin, black hair with a high fade. */
+const COLORS = {
+  skin: '#d6a27c',
+  fade: '#6b5244',
+  hair: '#151112',
+  brows: '#1b1414',
+  eyes: '#2a1a12',
+  mouth: '#b9756a',
+  tee: '#1d2224',
+  pants: '#34405a',
+  shoes: '#e8e8e8',
+  book: '#d1495b',
+}
 const HIP_HEIGHT = 0.7
 
 export interface RaulAnimation {
@@ -56,23 +68,46 @@ export function RaulModel({ animation, reducedMotion }: { animation: { current: 
         <Block size={[0.22, 0.7, 0.25]} position={[0, -0.35, 0]} color={COLORS.pants} />
         <Block size={[0.24, 0.1, 0.32]} position={[0, -0.65, 0.04]} color={COLORS.shoes} />
       </group>
-      <Block size={[0.6, 0.65, 0.32]} position={[0, 1.02, 0]} color={COLORS.hoodie} />
-      <group ref={leftArm} position={[-0.39, 1.3, 0]}>
-        <Block size={[0.16, 0.6, 0.2]} position={[0, -0.28, 0]} color={COLORS.hoodie} />
-        <Block size={[0.14, 0.12, 0.16]} position={[0, -0.62, 0]} color={COLORS.skin} />
-      </group>
-      <group ref={rightArm} position={[0.39, 1.3, 0]}>
-        <Block size={[0.16, 0.6, 0.2]} position={[0, -0.28, 0]} color={COLORS.hoodie} />
-        <Block size={[0.14, 0.12, 0.16]} position={[0, -0.62, 0]} color={COLORS.skin} />
-      </group>
+      <Block size={[0.6, 0.65, 0.32]} position={[0, 1.02, 0]} color={COLORS.tee} />
+      {/* Neck */}
+      <Block size={[0.2, 0.08, 0.2]} position={[0, 1.37, 0]} color={COLORS.skin} />
+      {[-1, 1].map((side) => (
+        <group key={side} ref={side < 0 ? leftArm : rightArm} position={[side * 0.39, 1.3, 0]}>
+          {/* Short sleeve, bare forearm */}
+          <Block size={[0.18, 0.24, 0.22]} position={[0, -0.1, 0]} color={COLORS.tee} />
+          <Block size={[0.14, 0.42, 0.17]} position={[0, -0.42, 0]} color={COLORS.skin} />
+        </group>
+      ))}
       <group ref={book} position={[0, 1.25, 0.45]} visible={false}>
         <Block size={[0.5, 0.36, 0.08]} rotation={[-0.5, 0, 0]} color={COLORS.book} />
       </group>
-      <Block size={[0.45, 0.45, 0.42]} position={[0, 1.58, 0]} color={COLORS.skin} />
-      <Block size={[0.5, 0.14, 0.46]} position={[0, 1.83, -0.01]} color={COLORS.hair} />
-      <Block size={[0.5, 0.3, 0.1]} position={[0, 1.66, -0.2]} color={COLORS.hair} />
-      <Block size={[0.07, 0.07, 0.02]} position={[-0.1, 1.6, 0.215]} color="#111111" />
-      <Block size={[0.07, 0.07, 0.02]} position={[0.1, 1.6, 0.215]} color="#111111" />
+      <Head />
+    </group>
+  )
+}
+
+/** Head from the reference photo: high fade on the sides, voluminous quiff on top, thick brows. */
+function Head() {
+  return (
+    <group position={[0, 1.6, 0]}>
+      <Block size={[0.44, 0.46, 0.42]} color={COLORS.skin} />
+      {/* Ears */}
+      <Block size={[0.05, 0.12, 0.08]} position={[-0.245, 0, 0]} color={COLORS.skin} />
+      <Block size={[0.05, 0.12, 0.08]} position={[0.245, 0, 0]} color={COLORS.skin} />
+      {/* Fade: short hair hugging the sides and back */}
+      <Block size={[0.46, 0.16, 0.36]} position={[0, 0.15, -0.04]} color={COLORS.fade} castShadow={false} />
+      <Block size={[0.46, 0.34, 0.06]} position={[0, 0.05, -0.2]} color={COLORS.fade} castShadow={false} />
+      {/* Quiff: tall on top, pushed up at the front */}
+      <Block size={[0.4, 0.14, 0.4]} position={[0, 0.29, -0.01]} color={COLORS.hair} />
+      <Block size={[0.34, 0.1, 0.22]} position={[0.02, 0.38, 0.06]} color={COLORS.hair} />
+      <Block size={[0.12, 0.08, 0.1]} position={[0.08, 0.44, 0.12]} color={COLORS.hair} />
+      {/* Face */}
+      <Block size={[0.13, 0.04, 0.02]} position={[-0.1, 0.09, 0.215]} color={COLORS.brows} castShadow={false} />
+      <Block size={[0.13, 0.04, 0.02]} position={[0.1, 0.09, 0.215]} color={COLORS.brows} castShadow={false} />
+      <Block size={[0.07, 0.05, 0.02]} position={[-0.1, 0.02, 0.215]} color={COLORS.eyes} castShadow={false} />
+      <Block size={[0.07, 0.05, 0.02]} position={[0.1, 0.02, 0.215]} color={COLORS.eyes} castShadow={false} />
+      <Block size={[0.06, 0.08, 0.04]} position={[0, -0.04, 0.225]} color="#c98f6c" castShadow={false} />
+      <Block size={[0.14, 0.03, 0.02]} position={[0, -0.13, 0.215]} color={COLORS.mouth} castShadow={false} />
     </group>
   )
 }
