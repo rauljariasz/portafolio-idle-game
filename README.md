@@ -1,6 +1,6 @@
 # Raúl Arias — Idle Dev
 
-A personal portfolio disguised as an idle browser game. You play as Raúl, a software engineer: work, study, eat, sleep and go out with the family while keeping your needs bars up. His partner and three kids live in the house, wander around doing their own thing, and follow him in single file on the family walk. Studying unlocks random skills (and levels them up to 5), work and study earn career XP from Junior to Principal, and coins buy upgrades that show up in the house. The Quick CV shows the real CV at any time, and the real projects from it unlock as Raúl's career and skills grow.
+A personal portfolio disguised as an idle browser game. You play as Raúl, a software engineer: work, study, eat, sleep and go out with the family while keeping your needs bars up. His partner and three kids live in the house, wander around doing their own thing, and follow him in single file on the family walk. Studying unlocks random skills (and levels them up to 5), work and study earn career XP from Junior to Principal, and coins buy upgrades that show up in the house. Sitting down to work zooms the camera into his monitor, where an editor and a Claude Code session run through scripted tasks. The Quick CV shows the real CV at any time, and the real projects from it unlock as Raúl's career and skills grow.
 
 ## Scripts
 

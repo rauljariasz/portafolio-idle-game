@@ -11,6 +11,7 @@ import { ICONS, PixelIcon } from './hud/PixelIcon'
 import { StatusPanel } from './hud/StatusPanel'
 import { ProjectsPanel } from './hud/ProjectsPanel'
 import { UpgradesPanel } from './hud/UpgradesPanel'
+import { WorkScreen } from './hud/WorkScreen'
 import { createInputController } from './input/inputController'
 import { useKeyboardControls } from './input/useKeyboardControls'
 import { VirtualJoystick } from './input/VirtualJoystick'
@@ -35,6 +36,9 @@ export function App({ repo }: { repo: SaveRepository }) {
   const openProjects = useCallback(() => setPanel('projects'), [])
   const closePanel = useCallback(() => setPanel(null), [])
   const stopActivity = useCallback(() => startActivity('idle'), [startActivity])
+  const [screenView, setScreenView] = useState(false)
+  const reducedMotion = useMemo(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches, [])
+  const onMonitor = screenView && state.activity === 'work'
 
   const canStart = nearby !== null && canStartActivity(state, nearby.activity)
   const interact = useCallback(() => {
@@ -53,7 +57,7 @@ export function App({ repo }: { repo: SaveRepository }) {
       {webgl ? (
         <SceneBoundary fallback={<SceneFallback />}>
           <Suspense fallback={<p className="scene-loading" role="status">Building the neighborhood...</p>}>
-            <GameScene activity={state.activity} upgrades={state.upgrades} input={input} onNearbyChange={setNearby} onCancelActivity={stopActivity} />
+            <GameScene activity={state.activity} upgrades={state.upgrades} input={input} onNearbyChange={setNearby} onCancelActivity={stopActivity} onScreenViewChange={setScreenView} paused={onMonitor} />
           </Suspense>
         </SceneBoundary>
       ) : (
@@ -78,6 +82,7 @@ export function App({ repo }: { repo: SaveRepository }) {
         </button>
       </div>
       <Notices notices={notices} findSkill={findSkill} onDismiss={dismiss} />
+      {onMonitor && <WorkScreen state={state} reducedMotion={reducedMotion} touch={touch} onStop={stopActivity} />}
       <InteractionPrompt activity={state.activity} nearby={nearby} canStart={canStart} touch={touch} onInteract={interact} />
       {webgl && touch && panel === null && <VirtualJoystick input={input} />}
       {webgl && !touch && <p className="controls-hint">WASD / arrows to move · E to interact · C CV · U upgrades · P projects</p>}

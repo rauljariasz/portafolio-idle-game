@@ -49,9 +49,13 @@ interface GameSceneProps {
   input: InputController
   onNearbyChange: (item: Interactable | null) => void
   onCancelActivity: () => void
+  /** True while the camera is zoomed into the office monitor (Raul is working). */
+  onScreenViewChange: (onScreen: boolean) => void
+  /** Stop rendering while an opaque overlay (the monitor view) hides the whole scene. */
+  paused: boolean
 }
 
-export function GameScene({ activity, upgrades, input, onNearbyChange, onCancelActivity }: GameSceneProps) {
+export function GameScene({ activity, upgrades, input, onNearbyChange, onCancelActivity, onScreenViewChange, paused }: GameSceneProps) {
   const dpr = usePixelRatio()
   const reducedMotion = useReducedMotion()
   const tracker = useRef<PlayerTracker>({ x: SPAWN.x, z: SPAWN.z, inside: false, walkDistance: 0 }).current
@@ -59,6 +63,7 @@ export function GameScene({ activity, upgrades, input, onNearbyChange, onCancelA
   return (
     <Canvas
       className="scene"
+      frameloop={paused ? 'never' : 'always'}
       dpr={dpr}
       shadows="basic"
       flat
@@ -92,7 +97,7 @@ export function GameScene({ activity, upgrades, input, onNearbyChange, onCancelA
         onCancelActivity={onCancelActivity}
       />
       <Family activity={activity} upgrades={upgrades} tracker={tracker} reducedMotion={reducedMotion} />
-      <FollowCamera tracker={tracker} />
+      <FollowCamera tracker={tracker} focusScreen={activity === 'work'} onScreenViewChange={onScreenViewChange} />
       <DevBridge tracker={tracker} />
     </Canvas>
   )
