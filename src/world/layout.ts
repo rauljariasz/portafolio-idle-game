@@ -1,5 +1,6 @@
 import type { ActivityId } from '../domain/types'
 import { box, type Box, type Vec2 } from './movement'
+import { seededRandom } from './seededRandom'
 
 /**
  * World layout shared by the scene (what is drawn) and the movement rules (what blocks).
@@ -72,6 +73,25 @@ export const TREES: Vec2[] = [
   { x: 0, z: -10 }, { x: -5, z: -11 }, { x: 5, z: -12 }, { x: -18, z: -2 }, { x: 18, z: -1 },
 ]
 
+/** Bushes are scattered with a fixed seed: same layout on every load, and they block movement. */
+export const BUSHES: Vec2[] = scatterBushes(14)
+
+function scatterBushes(count: number): Vec2[] {
+  const rng = seededRandom(11)
+  const placed: Vec2[] = []
+  const clear = (p: Vec2) =>
+    !isInside(p, { minX: -HOUSE.width / 2 - 1.2, maxX: HOUSE.width / 2 + 1.2, minZ: -HOUSE.depth / 2 - 1.2, maxZ: HOUSE.depth / 2 + 1.2 }) &&
+    !(Math.abs(p.x) < 2 && p.z > 0 && p.z < 12.5) && // path, mailbox and family-walk spot
+    p.z < 11 && // keep off the sidewalk
+    Math.hypot(p.x - SPAWN.x, p.z - SPAWN.z) > 2 &&
+    [...TREES, ...placed].every((other) => Math.hypot(other.x - p.x, other.z - p.z) > 1.6)
+  for (let attempt = 0; placed.length < count && attempt < 1000; attempt++) {
+    const candidate = { x: (rng() - 0.5) * 36, z: -12 + rng() * 22 }
+    if (clear(candidate)) placed.push(candidate)
+  }
+  return placed
+}
+
 const { width, depth, wallThickness: t, doorWidth } = HOUSE
 const halfW = width / 2
 const halfD = depth / 2
@@ -89,6 +109,7 @@ export const COLLIDERS: Box[] = [
   ...WALL_BOXES,
   ...Object.values(FURNITURE).map((f) => box(f.x, f.z, f.width, f.depth)),
   ...TREES.map((tree) => box(tree.x, tree.z, 0.8, 0.8)),
+  ...BUSHES.map((bush) => box(bush.x, bush.z, 0.8, 0.8)),
 ]
 
 export function isInside(point: Vec2, area: Box): boolean {

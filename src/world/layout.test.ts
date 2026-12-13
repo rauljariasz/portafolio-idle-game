@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { COLLIDERS, HOUSE_INTERIOR, INTERACTABLES, PLAYER_RADIUS, SPAWN, WORLD_BOUNDS, findNearbyInteractable, isInside } from './layout'
+import { BUSHES, COLLIDERS, HOUSE_INTERIOR, INTERACTABLES, PLAYER_RADIUS, SPAWN, WORLD_BOUNDS, findNearbyInteractable, isInside } from './layout'
 import { collides } from './movement'
 
 describe('world layout', () => {
@@ -33,5 +33,20 @@ describe('findNearbyInteractable', () => {
 
   it('returns null when far from everything', () => {
     expect(findNearbyInteractable({ x: 15, z: 15 })).toBeNull()
+  })
+})
+
+describe('bushes', () => {
+  it('are placed deterministically and block movement like trees', () => {
+    expect(BUSHES.length).toBeGreaterThan(0)
+    for (const bush of BUSHES) {
+      expect(collides(bush, COLLIDERS, PLAYER_RADIUS)).toBe(true)
+    }
+  })
+
+  it('keep the path from the door to the street clear', () => {
+    for (let z = HOUSE_INTERIOR.maxZ; z < 12; z += 0.5) {
+      expect(collides({ x: 0, z }, COLLIDERS, PLAYER_RADIUS), `z=${z}`).toBe(false)
+    }
   })
 })

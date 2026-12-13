@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
-import { HOUSE_INTERIOR, TREES, isInside } from '../../world/layout'
+import { BUSHES, HOUSE_INTERIOR, TREES, isInside } from '../../world/layout'
 import { Block } from './Block'
-import { seededRandom } from './seededRandom'
+import { seededRandom } from '../../world/seededRandom'
 
 const GRASS = '#6cbf4f'
 const PATH_Z = { from: HOUSE_INTERIOR.maxZ, to: 11.6 }
@@ -45,7 +45,7 @@ export function Outdoors() {
         <Tree key={`t${i}`} x={tree.x} z={tree.z} scale={decorations.treeScales[i] ?? 1} />
       ))}
 
-      {decorations.bushes.map((b, i) => (
+      {BUSHES.map((b, i) => (
         <mesh key={`b${i}`} position={[b.x, 0.35, b.z]} castShadow receiveShadow>
           <icosahedronGeometry args={[0.5, 0]} />
           <meshLambertMaterial color="#3f8f3a" flatShading />
@@ -82,19 +82,13 @@ function buildDecorations() {
     !isInside({ x, z }, { minX: HOUSE_INTERIOR.minX - margin, maxX: HOUSE_INTERIOR.maxX + margin, minZ: HOUSE_INTERIOR.minZ - margin, maxZ: HOUSE_INTERIOR.maxZ + margin }) &&
     !(Math.abs(x) < 1.4 && z > 3 && z < 12.5) &&
     z < 11.4 &&
-    TREES.every((t) => Math.hypot(t.x - x, t.z - z) > 1.4)
+    [...TREES, ...BUSHES].every((t) => Math.hypot(t.x - x, t.z - z) > 1.2)
   const randomPoint = () => ({ x: (rng() - 0.5) * 44, z: -16 + rng() * 27 })
 
   const grass: { x: number; z: number; size: number; color: string }[] = []
   while (grass.length < 140) {
     const p = randomPoint()
     if (free(p.x, p.z, 0.2)) grass.push({ ...p, size: 0.4 + rng() * 0.8, color: rng() > 0.5 ? '#5fae45' : '#79c95a' })
-  }
-
-  const bushes: { x: number; z: number }[] = []
-  while (bushes.length < 14) {
-    const p = randomPoint()
-    if (free(p.x, p.z, 1)) bushes.push(p)
   }
 
   const flowers: { x: number; z: number; color: string }[] = []
@@ -104,5 +98,5 @@ function buildDecorations() {
   }
 
   const treeScales = TREES.map(() => 0.85 + rng() * 0.4)
-  return { grass, bushes, flowers, treeScales }
+  return { grass, flowers, treeScales }
 }
