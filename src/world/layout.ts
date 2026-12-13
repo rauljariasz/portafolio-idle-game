@@ -252,3 +252,14 @@ export function collidersFor(upgrades: readonly UpgradeId[]): Box[] {
   if (!upgrades.includes('family-car')) return COLLIDERS
   return [...COLLIDERS, box(CAR_SPOT.x, CAR_SPOT.z, CAR_SPOT.width, CAR_SPOT.depth)]
 }
+
+/**
+ * Where feet rest inside the house: the floor slab tops out at 0.1 m and rugs add a few
+ * centimeters, so people stand just above both instead of sinking their shoes into them.
+ */
+export const HOUSE_FLOOR_TOP = 0.13
+
+/** Height of the ground under `point`: the house floor indoors, the grass (y = 0) outside. */
+export function groundHeight(point: Vec2): number {
+  return isInside(point, HOUSE_INTERIOR) ? HOUSE_FLOOR_TOP : 0
+}

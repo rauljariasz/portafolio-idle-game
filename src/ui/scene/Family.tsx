@@ -3,7 +3,7 @@ import { useMemo, useRef } from 'react'
 import { MathUtils, type Group } from 'three'
 import type { ActivityId, UpgradeId } from '../../domain/types'
 import { DINING_SPOTS, FAMILY_MEMBERS, HOME_SPOTS, createFamily, isEatingAt, stepFamily, type MemberState } from '../../world/family'
-import { collidersFor } from '../../world/layout'
+import { collidersFor, groundHeight } from '../../world/layout'
 import { frameDelta } from './frame'
 import { FAMILY_LOOKS } from './looks'
 import { PersonModel, RESTING, type PersonAnimation } from './PersonModel'
@@ -85,6 +85,9 @@ function FamilyMember({
     group.rotation.y = dampAngle(group.rotation.y, state.heading, TURN_SHARPNESS, delta)
 
     const action = state.mode === 'resting' ? HOME_SPOTS[state.spot]?.action : undefined
+    // Seated poses are tuned to chair and sofa heights; everyone else stands on the floor or rug.
+    const floor = action === 'sit' ? 0 : groundHeight(state.position)
+    group.position.y = MathUtils.damp(group.position.y, floor, TURN_SHARPNESS, delta)
     const eating = isEatingAt(state, meal)
     plate.current = { visible: eating, fill: mealFill }
     animation.current = {

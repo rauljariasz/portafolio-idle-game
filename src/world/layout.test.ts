@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { BUSHES, CAR_SPOT, COLLIDERS, DOORWAYS, HOUSE_INTERIOR, INNER_WALL_BOXES, ROOMS, collidersFor, roomAt, INTERACTABLES, PLAYER_RADIUS, SPAWN, WORLD_BOUNDS, findNearbyInteractable, isInside } from './layout'
+import { BUSHES, CAR_SPOT, COLLIDERS, DOORWAYS, HOUSE_INTERIOR, INNER_WALL_BOXES, ROOMS, collidersFor, roomAt, INTERACTABLES, PLAYER_RADIUS, SPAWN, WORLD_BOUNDS, findNearbyInteractable, isInside, groundHeight, HOUSE_FLOOR_TOP } from './layout'
 import { collides } from './movement'
 
 describe('world layout', () => {
@@ -88,5 +88,14 @@ describe('floor plan', () => {
     expect(INNER_WALL_BOXES.length).toBeGreaterThan(5)
     const bedroomCenter = { x: (ROOMS.bedroom.minX + ROOMS.bedroom.maxX) / 2, z: -0.7 }
     expect(collides(bedroomCenter, INNER_WALL_BOXES, 0.05)).toBe(true)
+  })
+})
+
+describe('ground height', () => {
+  it('stands people on top of the house floor and its rugs, and on the grass outside', () => {
+    expect(groundHeight({ x: 0, z: 2.3 })).toBe(HOUSE_FLOOR_TOP)
+    expect(groundHeight({ x: -5, z: -2.2 })).toBe(HOUSE_FLOOR_TOP)
+    expect(groundHeight({ x: 0, z: 7 })).toBe(0)
+    expect(groundHeight({ x: 12, z: 0 })).toBe(0)
   })
 })

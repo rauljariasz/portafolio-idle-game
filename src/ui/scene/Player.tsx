@@ -12,6 +12,7 @@ import {
   findNearbyInteractable,
   isInside,
   type Interactable,
+  groundHeight,
 } from '../../world/layout'
 import { routePoint } from '../../world/family'
 import { moveWithCollisions } from '../../world/movement'
@@ -116,7 +117,7 @@ export function Player({ activity, upgrades, input, tracker, reducedMotion, onNe
         group.position.z = tz
         group.rotation.y = running.pose.yaw
       }
-      group.position.y = MathUtils.damp(group.position.y, arrived ? ty : 0, POSE_SHARPNESS, delta)
+      group.position.y = MathUtils.damp(group.position.y, arrived && running.pose.posture !== 'stand' ? ty : groundHeight(group.position), POSE_SHARPNESS, delta)
       const lying = arrived && running.pose.posture === 'lie'
       group.rotation.x = MathUtils.damp(group.rotation.x, lying ? -Math.PI / 2 : 0, POSE_SHARPNESS, delta)
       animation.current = {
@@ -140,7 +141,7 @@ export function Player({ activity, upgrades, input, tracker, reducedMotion, onNe
         group.position.z = next.z
         group.rotation.y = Math.atan2(move.x, move.z)
       }
-      group.position.y = MathUtils.damp(group.position.y, 0, POSE_SHARPNESS, delta)
+      group.position.y = MathUtils.damp(group.position.y, groundHeight(group.position), POSE_SHARPNESS, delta)
       group.rotation.x = MathUtils.damp(group.rotation.x, 0, POSE_SHARPNESS, delta)
       animation.current = { ...RESTING, walking: moving }
     }
@@ -183,6 +184,6 @@ function strollAlongRoute(group: Group, tracker: PlayerTracker, delta: number) {
     group.position.x = next.x
     group.position.z = next.z
   }
-  group.position.y = MathUtils.damp(group.position.y, 0, POSE_SHARPNESS, delta)
+  group.position.y = MathUtils.damp(group.position.y, groundHeight(group.position), POSE_SHARPNESS, delta)
   group.rotation.x = MathUtils.damp(group.rotation.x, 0, POSE_SHARPNESS, delta)
 }
