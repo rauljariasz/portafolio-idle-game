@@ -1,5 +1,6 @@
 import type { SavedGame, SaveRepository } from '../application/ports'
 import type { ActivityId, GameState, UpgradeId } from '../domain/types'
+import { MAX_SKILL_LEVEL } from '../domain/skills'
 import { UPGRADES } from '../domain/upgrades'
 
 export const SAVE_KEY = 'raul-idle-dev:save'
@@ -68,41 +69,49 @@ function isStateV1(value: unknown): value is StateV1 {
 
 /** v1 had no progression: every learned skill starts at level 1, no XP, no upgrades. */
 function migrateV1(state: StateV1): GameState {
+  const earnedSkillIds = unique(state.earnedSkillIds)
   return {
     activity: state.activity,
     needs: { hunger: state.needs.hunger, energy: state.needs.energy, family: state.needs.family },
     money: state.money,
     studySeconds: state.studySeconds,
-    earnedSkillIds: [...state.earnedSkillIds],
-    skillLevels: Object.fromEntries(state.earnedSkillIds.map((id) => [id, 1])),
+    earnedSkillIds,
+    skillLevels: Object.fromEntries(earnedSkillIds.map((id) => [id, 1])),
     xp: 0,
     upgrades: [],
     playedMs: state.playedMs,
   }
 }
 
-type StateV2 = StateV1 & { xp: number; skillLevels: Record<string, number>; upgrades: unknown[] }
+type StateV2 = StateV1 & { xp: number; skillLevels: Record<string, unknown>; upgrades: unknown[] }
 
 function isStateV2(value: unknown): value is StateV2 {
   if (!isStateV1(value)) return false
-  const candidate = value as StateV1 & Record<string, unknown>
-  const { xp, skillLevels, upgrades } = candidate
-  return (
-    isFiniteNumber(xp) &&
-    isRecord(skillLevels) &&
-    candidate.earnedSkillIds.every((id) => isFiniteNumber(skillLevels[id])) &&
-    Array.isArray(upgrades)
-  )
+  const { xp, skillLevels, upgrades } = value as StateV1 & Record<string, unknown>
+  return isFiniteNumber(xp) && isRecord(skillLevels) && !Array.isArray(skillLevels) && Array.isArray(upgrades)
 }
 
-/** Drops upgrades this build does not know (e.g. removed in a later version) instead of the whole save. */
+/**
+ * Repairs instead of rejecting, so a slightly odd save never costs the player their progress:
+ * levels are coerced into 1..MAX_SKILL_LEVEL, duplicates and unknown upgrades are dropped, xp >= 0.
+ */
 function normalizeV2(state: StateV2): GameState {
+  const base = migrateV1(state)
   return {
-    ...migrateV1(state),
-    xp: state.xp,
-    skillLevels: Object.fromEntries(state.earnedSkillIds.map((id) => [id, state.skillLevels[id] as number])),
-    upgrades: state.upgrades.filter((id): id is UpgradeId => typeof id === 'string' && KNOWN_UPGRADES.has(id)),
+    ...base,
+    xp: Math.max(0, state.xp),
+    skillLevels: Object.fromEntries(base.earnedSkillIds.map((id) => [id, toSkillLevel(state.skillLevels[id])])),
+    upgrades: unique(state.upgrades.filter((id): id is UpgradeId => typeof id === 'string' && KNOWN_UPGRADES.has(id))),
   }
+}
+
+function toSkillLevel(value: unknown): number {
+  if (!isFiniteNumber(value)) return 1
+  return Math.min(MAX_SKILL_LEVEL, Math.max(1, Math.round(value)))
+}
+
+function unique<T>(items: readonly T[]): T[] {
+  return [...new Set(items)]
 }
 
 function isFiniteNumber(value: unknown): value is number {

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createInitialState, setActivity } from '../domain/game'
+import { MAX_SKILL_LEVEL } from '../domain/skills'
 import { SAVE_KEY, SAVE_VERSION, createLocalStorageSaveRepository } from './localStorageSaveRepository'
 
 function memoryStorage(): Storage {
@@ -95,9 +96,36 @@ describe('save migrations', () => {
   })
 
   it.each([
+    ['missing level', {}, 1],
+    ['non-numeric level', { rust: 'max' }, 1],
+    ['level 0', { rust: 0 }, 1],
+    ['negative level', { rust: -3 }, 1],
+    ['level above max', { rust: 9 }, MAX_SKILL_LEVEL],
+    ['fractional level', { rust: 2.6 }, 3],
+  ])('repairs a skill with %s instead of discarding the save', (_label, skillLevels, expected) => {
+    const storage = memoryStorage()
+    const state = { ...createInitialState(), earnedSkillIds: ['rust'], skillLevels }
+    storage.setItem(SAVE_KEY, JSON.stringify({ version: SAVE_VERSION, savedAt: 1, state }))
+    expect(createLocalStorageSaveRepository(storage).load()?.state.skillLevels).toEqual({ rust: expected })
+  })
+
+  it('removes duplicate skills and upgrades, and negative xp', () => {
+    const storage = memoryStorage()
+    const state = { ...createInitialState(), xp: -50, earnedSkillIds: ['rust', 'rust'], skillLevels: { rust: 2 }, upgrades: ['family-car', 'family-car'] }
+    storage.setItem(SAVE_KEY, JSON.stringify({ version: SAVE_VERSION, savedAt: 1, state }))
+    const loaded = createLocalStorageSaveRepository(storage).load()?.state
+    expect(loaded).toMatchObject({ xp: 0, earnedSkillIds: ['rust'], skillLevels: { rust: 2 }, upgrades: ['family-car'] })
+  })
+
+  it('removes duplicate skills from a v1 save', () => {
+    const storage = memoryStorage()
+    storage.setItem(SAVE_KEY, JSON.stringify({ version: 1, savedAt: 1, state: { ...v1State, earnedSkillIds: ['rust', 'rust'] } }))
+    expect(createLocalStorageSaveRepository(storage).load()?.state.earnedSkillIds).toEqual(['rust'])
+  })
+
+  it.each([
     ['non-numeric xp', { ...createInitialState(), xp: 'lots' }],
-    ['skill without a level', { ...createInitialState(), earnedSkillIds: ['rust'], skillLevels: {} }],
-    ['non-numeric skill level', { ...createInitialState(), earnedSkillIds: ['rust'], skillLevels: { rust: 'max' } }],
+    ['skillLevels as an array', { ...createInitialState(), skillLevels: [] }],
   ])('returns null for a current-version save with %s', (_label, state) => {
     const storage = memoryStorage()
     storage.setItem(SAVE_KEY, JSON.stringify({ version: SAVE_VERSION, savedAt: 1, state }))
