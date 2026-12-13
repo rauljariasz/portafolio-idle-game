@@ -8,6 +8,8 @@ import type { Look } from './looks'
 
 const HIP_HEIGHT = 0.7
 const BOOK_COLOR = '#d1495b'
+/** Seconds per bite. */
+const BITE_PERIOD = 2
 
 export interface PersonAnimation {
   posture: Posture
@@ -15,9 +17,11 @@ export interface PersonAnimation {
   holdingBook: boolean
   /** Kids bounce with their arms up. */
   playing: boolean
+  /** Seated at the table: the right hand brings the fork to the mouth. */
+  eating: boolean
 }
 
-export const RESTING: PersonAnimation = { posture: 'stand', walking: false, holdingBook: false, playing: false }
+export const RESTING: PersonAnimation = { posture: 'stand', walking: false, holdingBook: false, playing: false, eating: false }
 
 /**
  * Blocky person built from a `Look`. Feet at y = 0, facing +z. Limbs pivot at hip/shoulder so
@@ -41,10 +45,11 @@ export function PersonModel({
   const leftArm = useRef<Group>(null)
   const rightArm = useRef<Group>(null)
   const book = useRef<Group>(null)
+  const fork = useRef<Group>(null)
 
   useFrame((state, delta) => {
     if (!body.current || !leftLeg.current || !rightLeg.current || !leftArm.current || !rightArm.current || !book.current) return
-    const { posture, walking, holdingBook, playing } = animation.current
+    const { posture, walking, holdingBook, playing, eating } = animation.current
     const t = state.clock.elapsedTime + phase
     const swing = walking && !reducedMotion ? Math.sin(t * 10) * 0.6 : 0
     const ease = Math.min(1, delta * 12)
@@ -56,7 +61,10 @@ export function PersonModel({
     const wave = playing && !reducedMotion ? Math.sin(t * 8) * 0.4 : 0
     const armTarget = holdingBook ? -1.1 : playing ? -2.6 : posture === 'sit' ? -0.9 : 0
     leftArm.current.rotation.x += (armTarget - swing + wave - leftArm.current.rotation.x) * ease
-    rightArm.current.rotation.x += (armTarget + swing - wave - rightArm.current.rotation.x) * ease
+    // Bite: a quick lift to the mouth, a short hold, then back down to the plate.
+    const bite = eating ? (reducedMotion ? 0.3 : Math.max(0, Math.sin((t * Math.PI * 2) / BITE_PERIOD)) ** 0.6) : 0
+    const rightTarget = eating ? -0.9 - bite * 1.25 : armTarget + swing - wave
+    rightArm.current.rotation.x += (rightTarget - rightArm.current.rotation.x) * ease
 
     const bob = reducedMotion
       ? 0
@@ -70,6 +78,7 @@ export function PersonModel({
     const sitDrop = posture === 'sit' ? -0.25 : 0
     body.current.position.y += (sitDrop + bob - body.current.position.y) * ease
     book.current.visible = holdingBook
+    if (fork.current) fork.current.visible = eating
   })
 
   const { skin, top, bottom, shoes } = look
@@ -84,6 +93,12 @@ export function PersonModel({
               <Block size={[0.22, 0.7, 0.25]} position={[0, -0.35, 0]} color={dress ? bottom.legs : bottom.color} />
               <Block size={[0.24, 0.1, 0.32]} position={[0, -0.65, 0.04]} color={shoes} />
             </StaticMerge>
+            {side > 0 && (
+              <group ref={fork} visible={false}>
+                <Block size={[0.04, 0.04, 0.3]} position={[0, -0.66, 0.14]} color="#c9ced6" castShadow={false} />
+                <Block size={[0.08, 0.06, 0.08]} position={[0, -0.64, 0.3]} color="#e8b04a" castShadow={false} />
+              </group>
+            )}
           </group>
         ))}
 
@@ -126,6 +141,12 @@ export function PersonModel({
                 <Block size={[0.12, 0.28, 0.32]} position={[0.12, -0.5, 0]} color={look.bag} />
               )}
             </StaticMerge>
+            {side > 0 && (
+              <group ref={fork} visible={false}>
+                <Block size={[0.04, 0.04, 0.3]} position={[0, -0.66, 0.14]} color="#c9ced6" castShadow={false} />
+                <Block size={[0.08, 0.06, 0.08]} position={[0, -0.64, 0.3]} color="#e8b04a" castShadow={false} />
+              </group>
+            )}
           </group>
         ))}
 

@@ -124,6 +124,7 @@ export function Player({ activity, upgrades, input, tracker, reducedMotion, onNe
         walking: !arrived,
         holdingBook: arrived && activity === 'study',
         playing: false,
+        eating: arrived && activity === 'eat',
       }
       }
     } else {

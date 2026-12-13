@@ -6,7 +6,9 @@ import {
   FORMATION_GAP,
   HOME_SPOTS,
   SIDEWALK_Z,
+  DINING_SPOTS,
   createFamily,
+  isEatingAt,
   nextWaypoint,
   routePoint,
   stepFamily,
@@ -207,3 +209,47 @@ describe('family walk', () => {
     }
   })
 })
+
+describe('family meal', () => {
+  const meal: FamilyContext = { ...home, meal: true }
+
+  it('has a dining chair for every member, all of them at the table', () => {
+    expect(DINING_SPOTS).toHaveLength(FAMILY_MEMBERS.length)
+    expect(new Set(DINING_SPOTS).size).toBe(DINING_SPOTS.length)
+    for (const spot of DINING_SPOTS) {
+      expect(HOME_SPOTS[spot]?.action).toBe('sit')
+      expect(roomAt(HOME_SPOTS[spot]!.point)).toBe('kitchen')
+    }
+  })
+
+  it('brings everyone at home to their own chair when Raul sits down to eat', () => {
+    const { members } = simulate(createFamily(seededRandom(5)), 40, () => meal)
+    members.forEach((member, index) => {
+      const chair = HOME_SPOTS[DINING_SPOTS[index]!]!
+      expect(member.spot).toBe(DINING_SPOTS[index])
+      expect(member.mode).toBe('resting')
+      expect(member.position).toEqual(chair.point)
+      expect(member.heading).toBe(chair.yaw)
+      expect(isEatingAt(member, true)).toBe(true)
+    })
+  })
+
+  it('keeps them at the table for as long as the meal lasts', () => {
+    const seated = simulate(createFamily(seededRandom(5)), 40, () => meal).members
+    const { history } = simulate(seated, 60, () => meal)
+    for (const members of history) members.forEach((m, i) => expect(m.spot).toBe(DINING_SPOTS[i]))
+  })
+
+  it('lets them go back to their own things after the meal', () => {
+    const seated = simulate(createFamily(seededRandom(5)), 40, () => meal).members
+    expect(seated.every((m) => isEatingAt(m, false))).toBe(false)
+    const { members } = simulate(seated, 40, () => home)
+    expect(members.some((m, i) => m.spot !== DINING_SPOTS[i])).toBe(true)
+  })
+
+  it('does not start a meal during the family walk', () => {
+    const { members } = simulate(createFamily(seededRandom(5)), 5, () => ({ ...meal, walking: true, leaderDistance: 6 }))
+    expect(members.every((m) => m.mode === 'following')).toBe(true)
+  })
+})
+

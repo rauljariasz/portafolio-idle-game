@@ -56,6 +56,15 @@ export const HOME_SPOTS: HomeSpot[] = [
   { point: { x: 0.6, z: -3.6 }, yaw: Math.PI, action: 'stand', for: 'anyone' },
 ]
 
+/** Kitchen chairs (indexes into HOME_SPOTS), one per family member in FAMILY_MEMBERS order. */
+export const DINING_SPOTS: readonly number[] = [0, 1, 2, 3]
+
+/** True while a member sits at their own dining chair during a meal (shows the plate and fork). */
+export function isEatingAt(member: MemberState, meal: boolean): boolean {
+  const index = FAMILY_MEMBERS.findIndex((m) => m.id === member.id)
+  return meal && member.mode === 'resting' && member.spot === DINING_SPOTS[index]
+}
+
 /** Where the family walk starts: in the hall, just inside the front door. */
 export const DOOR_INSIDE: Vec2 = { x: 0, z: 4.4 }
 export const SIDEWALK_Z = 12.1
@@ -155,6 +164,8 @@ export interface FamilyContext {
   /** How far Raul has walked along the route. */
   leaderDistance: number
   colliders: readonly Box[]
+  /** Raul is eating: everyone at home joins him at the table and stays until he is done. */
+  meal?: boolean
 }
 
 const HOME_SPEED = 1.6
@@ -198,6 +209,13 @@ function stepMember(
 
   if (member.mode === 'following') return goToNewSpot(member, claimed, rng)
 
+  if (context.meal) {
+    // Chairs are fixed per member, so nobody competes for one.
+    const chair = DINING_SPOTS[index]
+    if (chair !== undefined && member.spot !== chair) return { ...member, mode: 'walking', spot: chair, restLeft: 0, stuckFor: 0 }
+    if (member.mode === 'resting') return member
+  }
+
   if (member.mode === 'resting') {
     const restLeft = member.restLeft - dt
     return restLeft > 0 ? { ...member, restLeft } : goToNewSpot(member, claimed, rng)
@@ -212,7 +230,8 @@ function stepMember(
   const moved = walkToward(member, target, speed, context.colliders, dt)
   const progress = Math.hypot(moved.position.x - member.position.x, moved.position.z - member.position.z)
   const stuckFor = progress < speed * dt * 0.3 ? member.stuckFor + dt : 0
-  return stuckFor > STUCK_LIMIT ? goToNewSpot(moved, claimed, rng) : { ...moved, stuckFor }
+  if (stuckFor > STUCK_LIMIT && !context.meal) return goToNewSpot(moved, claimed, rng)
+  return { ...moved, stuckFor }
 }
 
 function walkToward(member: MemberState, target: Vec2, speed: number, colliders: readonly Box[], dt: number): MemberState {

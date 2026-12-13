@@ -2,24 +2,27 @@ import { useFrame } from '@react-three/fiber'
 import { useMemo, useRef } from 'react'
 import { MathUtils, type Group } from 'three'
 import type { ActivityId, UpgradeId } from '../../domain/types'
-import { FAMILY_MEMBERS, HOME_SPOTS, createFamily, stepFamily, type MemberState } from '../../world/family'
+import { DINING_SPOTS, FAMILY_MEMBERS, HOME_SPOTS, createFamily, isEatingAt, stepFamily, type MemberState } from '../../world/family'
 import { collidersFor } from '../../world/layout'
 import { frameDelta } from './frame'
 import { FAMILY_LOOKS } from './looks'
 import { PersonModel, RESTING, type PersonAnimation } from './PersonModel'
+import { Plate, platePosition, type PlateState } from './Plate'
 import type { PlayerTracker } from './Player'
 
 const TURN_SHARPNESS = 10
 
 interface FamilyProps {
   activity: ActivityId
+  /** Plate fill of the current meal: the family eats at Raul's pace. */
+  mealFill: number
   upgrades: readonly UpgradeId[]
   tracker: PlayerTracker
   reducedMotion: boolean
 }
 
-/** Raul's family: wanders around the house and joins him on the family walk. */
-export function Family({ activity, upgrades, tracker, reducedMotion }: FamilyProps) {
+/** Raul's family: wanders around the house, joins him at the table and on the family walk. */
+export function Family({ activity, mealFill, upgrades, tracker, reducedMotion }: FamilyProps) {
   const members = useRef<MemberState[]>(createFamily(Math.random))
   const colliders = useMemo(() => collidersFor(upgrades), [upgrades])
 
@@ -28,7 +31,7 @@ export function Family({ activity, upgrades, tracker, reducedMotion }: FamilyPro
     const delta = frameDelta(rawDelta)
     members.current = stepFamily(
       members.current,
-      { walking: activity === 'family', leaderDistance: tracker.walkDistance, colliders },
+      { walking: activity === 'family', leaderDistance: tracker.walkDistance, colliders, meal: activity === 'eat' },
       delta,
       Math.random,
     )
@@ -37,7 +40,7 @@ export function Family({ activity, upgrades, tracker, reducedMotion }: FamilyPro
   return (
     <>
       {FAMILY_MEMBERS.map(({ id }, index) => (
-        <FamilyMember key={id} index={index} members={members} reducedMotion={reducedMotion} />
+        <FamilyMember key={id} index={index} members={members} meal={activity === 'eat'} mealFill={mealFill} reducedMotion={reducedMotion} />
       ))}
     </>
   )
@@ -46,10 +49,14 @@ export function Family({ activity, upgrades, tracker, reducedMotion }: FamilyPro
 function FamilyMember({
   index,
   members,
+  meal,
+  mealFill,
   reducedMotion,
 }: {
   index: number
   members: { current: MemberState[] }
+  meal: boolean
+  mealFill: number
   reducedMotion: boolean
 }) {
   const root = useRef<Group>(null)
@@ -57,6 +64,8 @@ function FamilyMember({
   const previous = useRef<{ x: number; z: number } | null>(null)
   const member = members.current[index]!
   const look = FAMILY_LOOKS[member.id]
+  const plate = useRef<PlateState>({ visible: false, fill: 1 })
+  const chair = HOME_SPOTS[DINING_SPOTS[index] ?? 0]!
 
   useFrame((_, rawDelta) => {
     const group = root.current
@@ -72,18 +81,24 @@ function FamilyMember({
     group.rotation.y = dampAngle(group.rotation.y, state.heading, TURN_SHARPNESS, delta)
 
     const action = state.mode === 'resting' ? HOME_SPOTS[state.spot]?.action : undefined
+    const eating = isEatingAt(state, meal)
+    plate.current = { visible: eating, fill: mealFill }
     animation.current = {
       posture: action === 'sit' ? 'sit' : 'stand',
       walking: moving,
       holdingBook: action === 'read',
       playing: action === 'play',
+      eating,
     }
   })
 
   return (
-    <group ref={root} position={[member.position.x, 0, member.position.z]}>
-      <PersonModel look={look} animation={animation} reducedMotion={reducedMotion} phase={index * 1.7} />
-    </group>
+    <>
+      <group ref={root} position={[member.position.x, 0, member.position.z]}>
+        <PersonModel look={look} animation={animation} reducedMotion={reducedMotion} phase={index * 1.7} />
+      </group>
+      <Plate position={platePosition(chair.point, chair.yaw)} state={plate} reducedMotion={reducedMotion} />
+    </>
   )
 }
 

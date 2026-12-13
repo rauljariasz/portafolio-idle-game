@@ -57,7 +57,7 @@ export function App({ repo }: { repo: SaveRepository }) {
       {webgl ? (
         <SceneBoundary fallback={<SceneFallback />}>
           <Suspense fallback={<p className="scene-loading" role="status">Building the neighborhood...</p>}>
-            <GameScene activity={state.activity} upgrades={state.upgrades} input={input} onNearbyChange={setNearby} onCancelActivity={stopActivity} onScreenViewChange={setScreenView} paused={onMonitor} />
+            <GameScene activity={state.activity} upgrades={state.upgrades} input={input} onNearbyChange={setNearby} onCancelActivity={stopActivity} onScreenViewChange={setScreenView} paused={onMonitor} hunger={state.needs.hunger} />
           </Suspense>
         </SceneBoundary>
       ) : (

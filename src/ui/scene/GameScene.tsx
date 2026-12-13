@@ -7,6 +7,7 @@ import { Family } from './Family'
 import { FollowCamera } from './FollowCamera'
 import { House } from './House'
 import { Outdoors } from './Outdoors'
+import { RaulMeal, useMealFill } from './RaulMeal'
 import { Player, type PlayerTracker } from './Player'
 
 /**
@@ -51,13 +52,16 @@ interface GameSceneProps {
   onCancelActivity: () => void
   /** True while the camera is zoomed into the office monitor (Raul is working). */
   onScreenViewChange: (onScreen: boolean) => void
+  /** Hunger bar, so Raul's plate empties as he eats. */
+  hunger: number
   /** Stop rendering while an opaque overlay (the monitor view) hides the whole scene. */
   paused: boolean
 }
 
-export function GameScene({ activity, upgrades, input, onNearbyChange, onCancelActivity, onScreenViewChange, paused }: GameSceneProps) {
+export function GameScene({ activity, upgrades, input, onNearbyChange, onCancelActivity, onScreenViewChange, paused, hunger }: GameSceneProps) {
   const dpr = usePixelRatio()
   const reducedMotion = useReducedMotion()
+  const mealFill = useMealFill(activity, hunger)
   const tracker = useRef<PlayerTracker>({ x: SPAWN.x, z: SPAWN.z, inside: false, walkDistance: 0 }).current
 
   return (
@@ -96,7 +100,8 @@ export function GameScene({ activity, upgrades, input, onNearbyChange, onCancelA
         onNearbyChange={onNearbyChange}
         onCancelActivity={onCancelActivity}
       />
-      <Family activity={activity} upgrades={upgrades} tracker={tracker} reducedMotion={reducedMotion} />
+      <RaulMeal activity={activity} fill={mealFill} tracker={tracker} reducedMotion={reducedMotion} />
+      <Family activity={activity} mealFill={mealFill} upgrades={upgrades} tracker={tracker} reducedMotion={reducedMotion} />
       <FollowCamera tracker={tracker} focusScreen={activity === 'work'} onScreenViewChange={onScreenViewChange} />
       <DevBridge tracker={tracker} />
     </Canvas>
