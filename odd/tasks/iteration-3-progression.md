@@ -15,12 +15,16 @@ Branch: `feat/iteration-3-progression` (stacked on `feat/iteration-2-world`) · 
 
 ## Tasks
 
-- [ ] T1 [S2,S3,S4] Domain: career XP/levels, skill levels in study outcome, upgrades + modifiers + buy — inline
-- [ ] T2 [S5] Persistence v2 + v1 migration — inline — Risk: item 1 (persisted format change) → own commit + independent verifier
-- [ ] T3 [S2,S3,S4] UI: career in status, upgrades panel, skill levels in CV, notices, upgrades in scene — inline
-- [ ] T4 [S6] Bush colliders in world layout — inline
+- [x] T1 [S2,S3,S4] Domain: career XP/levels, skill levels in study outcome, upgrades + modifiers + buy — inline — adccbf8
+- [x] T2 [S5] Persistence v2 + v1 migration — inline — Risk: item 1 (persisted format change) → own commit + independent verifier — dc291b2, hardening 8df2594
+- [x] T3 [S2,S3,S4] UI: career in status, upgrades panel, skill levels in CV, notices, upgrades in scene — inline — d828945 (+ README)
+- [x] T4 [S6] Bush colliders in world layout — inline — 157226f
 
 ## Log
 
 - L1 (2026-12-13) Request: "Dale, arrancá la iteración 3". Revised plan item 3: "Progresión: niveles de skills, coins con utilidad y los arreglos de UX que quedaron pendientes". Design defaults S2–S4 announced to the user before implementation as assumptions.
 - L2 Routing: inline, sequential (T2 depends on T1 state shape, T3 on T1/T2).
+- L3 T1 done: 62/62 tests, tsc clean. Commit adccbf8.
+- L4 T2: RED 4 failing migration tests, GREEN 70/70. Commit dc291b2. Independent verifier (sonnet): S5 PASS, no blockers; S3 PARTIAL on hand-edited saves (levels out of 1..5, duplicate skills/upgrades, negative xp, missing level discarded the save). Probes added as regression tests (RED 9), fixed by repairing instead of rejecting: 81/81. Commit 8df2594. Verifier scratch removed.
+- L5 T4: bushes moved to world/layout with seeded RNG (world/seededRandom.ts) and added to COLLIDERS; door-to-street path test. Commit 157226f. Family car adds a collider via collidersFor(upgrades); all interaction points stay reachable with every upgrade.
+- L6 T3: browser checks at 1366x768 — real v1 save migrated in the app (activity, coins, skills kept; autosave rewrote it as version 2 with skillLevels/xp/upgrades); offline summary now counts level-ups and promotions; bought all 7 upgrades through the U panel (5000 -> 930 coins, all Owned); scene shows second monitor, gold keyboard, black chair, laptop, coffee machine, meal prep and parked car. 390x844: HUD buttons 56x56. 81/81 tests, build OK (main 254 KB / 80 KB gzip). Commit d828945.

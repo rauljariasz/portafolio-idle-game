@@ -1,6 +1,6 @@
 # Raúl Arias — Idle Dev
 
-A personal portfolio disguised as an idle browser game. You play as Raúl, a software engineer: work, study, eat, sleep and go out with the family while keeping your needs bars up. Studying unlocks random skills; the Quick CV shows the real CV at any time.
+A personal portfolio disguised as an idle browser game. You play as Raúl, a software engineer: work, study, eat, sleep and go out with the family while keeping your needs bars up. Studying unlocks random skills (and levels them up to 5), work and study earn career XP from Junior to Principal, and coins buy upgrades that show up in the house. The Quick CV shows the real CV at any time.
 
 ## Scripts
 
@@ -13,10 +13,10 @@ A personal portfolio disguised as an idle browser game. You play as Raúl, a sof
 
 ## Controls
 
-| Device | Move | Interact | Quick CV |
-|---|---|---|---|
-| Keyboard | `WASD` / arrows | `E`, `Space` or `Enter` near the PC, bookshelf, table, bed or door | `C` (`Esc` closes) |
-| Touch | On-screen joystick | Tap the prompt | CV button |
+| Device | Move | Interact | Quick CV | Upgrades |
+|---|---|---|---|---|
+| Keyboard | `WASD` / arrows | `E`, `Space` or `Enter` near the PC, bookshelf, table, bed or door | `C` (`Esc` closes) | `U` (`Esc` closes) |
+| Touch | On-screen joystick | Tap the prompt | CV button | Upgrades button |
 
 Once started, an activity keeps running hands-free (and while you are away). Moving cancels it.
 
@@ -24,9 +24,9 @@ Once started, an activity keeps running hands-free (and while you are away). Mov
 
 ```
 src/
-  domain/          Pure game rules: needs, activities, weighted skill roll
+  domain/          Pure game rules: needs, activities, skill rolls and levels, career, upgrades
   application/     Session resume with capped offline progress, persistence port
-  infrastructure/  Versioned localStorage save repository
+  infrastructure/  Versioned localStorage save repository (migrates older saves)
   content/         Real CV data and the in-game skill pool
   world/           Pure world layout, collisions and proximity interactions
   ui/              React HUD, input (keyboard/joystick) and React Three Fiber scene
