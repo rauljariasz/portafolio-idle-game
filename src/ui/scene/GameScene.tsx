@@ -7,6 +7,7 @@ import { Family } from './Family'
 import { FollowCamera } from './FollowCamera'
 import { House } from './House'
 import { Outdoors } from './Outdoors'
+import type { Vec2 } from '../../world/movement'
 import { RaulMeal, useMealFill } from './RaulMeal'
 import { Player, type PlayerTracker } from './Player'
 
@@ -62,6 +63,8 @@ export function GameScene({ activity, upgrades, input, onNearbyChange, onCancelA
   const dpr = usePixelRatio()
   const reducedMotion = useReducedMotion()
   const mealFill = useMealFill(activity, hunger)
+  /** Family positions, written by Family every frame and read by the front door. */
+  const familyPositions = useRef<readonly Vec2[]>([])
   const tracker = useRef<PlayerTracker>({ x: SPAWN.x, z: SPAWN.z, inside: false, walkDistance: 0 }).current
 
   return (
@@ -90,7 +93,7 @@ export function GameScene({ activity, upgrades, input, onNearbyChange, onCancelA
         shadow-camera-bottom={-20}
       />
       <Outdoors upgrades={upgrades} />
-      <House tracker={tracker} upgrades={upgrades} />
+      <House tracker={tracker} upgrades={upgrades} people={familyPositions} />
       <Player
         activity={activity}
         upgrades={upgrades}
@@ -101,7 +104,7 @@ export function GameScene({ activity, upgrades, input, onNearbyChange, onCancelA
         onCancelActivity={onCancelActivity}
       />
       <RaulMeal activity={activity} fill={mealFill} tracker={tracker} reducedMotion={reducedMotion} />
-      <Family activity={activity} mealFill={mealFill} upgrades={upgrades} tracker={tracker} reducedMotion={reducedMotion} />
+      <Family activity={activity} mealFill={mealFill} positions={familyPositions} upgrades={upgrades} tracker={tracker} reducedMotion={reducedMotion} />
       <FollowCamera tracker={tracker} focusScreen={activity === 'work'} onScreenViewChange={onScreenViewChange} />
       <DevBridge tracker={tracker} />
     </Canvas>

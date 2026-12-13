@@ -9,6 +9,7 @@ import { FAMILY_LOOKS } from './looks'
 import { PersonModel, RESTING, type PersonAnimation } from './PersonModel'
 import { Plate, platePosition, type PlateState } from './Plate'
 import type { PlayerTracker } from './Player'
+import type { Vec2 } from '../../world/movement'
 
 const TURN_SHARPNESS = 10
 
@@ -16,13 +17,15 @@ interface FamilyProps {
   activity: ActivityId
   /** Plate fill of the current meal: the family eats at Raul's pace. */
   mealFill: number
+  /** Shared with the front door so it opens for the family too. */
+  positions: { current: readonly Vec2[] }
   upgrades: readonly UpgradeId[]
   tracker: PlayerTracker
   reducedMotion: boolean
 }
 
 /** Raul's family: wanders around the house, joins him at the table and on the family walk. */
-export function Family({ activity, mealFill, upgrades, tracker, reducedMotion }: FamilyProps) {
+export function Family({ activity, mealFill, positions, upgrades, tracker, reducedMotion }: FamilyProps) {
   const members = useRef<MemberState[]>(createFamily(Math.random))
   const colliders = useMemo(() => collidersFor(upgrades), [upgrades])
 
@@ -35,6 +38,7 @@ export function Family({ activity, mealFill, upgrades, tracker, reducedMotion }:
       delta,
       Math.random,
     )
+    positions.current = members.current.map((m) => m.position)
   }, -1)
 
   return (

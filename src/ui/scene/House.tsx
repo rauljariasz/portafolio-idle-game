@@ -1,9 +1,11 @@
 import { useFrame } from '@react-three/fiber'
+import { frameDelta } from './frame'
 import { useMemo, useRef } from 'react'
-import { Shape, type Group, type Material, type Mesh } from 'three'
+import { MathUtils, Shape, type Group, type Material, type Mesh } from 'three'
 import type { UpgradeId } from '../../domain/types'
 import { DOORWAYS, HOUSE, INNER_WALL_BOXES, ROOMS, WALL_BOXES } from '../../world/layout'
-import type { Box } from '../../world/movement'
+import type { Box, Vec2 } from '../../world/movement'
+import { CLOSED_DOOR, doorPush, stepDoor } from '../../world/door'
 import { Block, OwnMaterials } from './Block'
 import { StaticMerge } from './StaticMerge'
 import { Bathroom } from './house/Bathroom'
@@ -23,7 +25,7 @@ const FRONT_WALL_MIN_Z = HOUSE.depth / 2 - HOUSE.wallThickness
 const PAINT_HEIGHT = HOUSE.wallHeight - 0.2
 
 /** Six-room dollhouse. Roof and front walls fade out while Raul is inside (cutaway view). */
-export function House({ tracker, upgrades }: { tracker: PlayerTracker; upgrades: readonly UpgradeId[] }) {
+export function House({ tracker, upgrades, people }: { tracker: PlayerTracker; upgrades: readonly UpgradeId[]; people: { current: readonly Vec2[] } }) {
   const has = (id: UpgradeId) => upgrades.includes(id)
   const occluders = useRef<Group>(null)
   const opacity = useRef(1)
@@ -88,6 +90,9 @@ export function House({ tracker, upgrades }: { tracker: PlayerTracker; upgrades:
           <Roof />
         </group>
       </OwnMaterials.Provider>
+      <OwnMaterials.Provider value={true}>
+        <FrontDoor tracker={tracker} people={people} />
+      </OwnMaterials.Provider>
     </group>
   )
 }
@@ -148,7 +153,7 @@ function InnerWall({ box }: { box: Box }) {
   )
 }
 
-/** Wooden posts on both sides of every inner doorway, plus an open front door. */
+/** Wooden posts on both sides of every inner doorway. */
 function DoorFrames() {
   const inner = Object.entries(DOORWAYS).filter(([room]) => room !== 'outside')
   return (
@@ -164,11 +169,6 @@ function DoorFrames() {
           />
         ))
       })}
-      {/* Front door, swung open against the inside of the wall. */}
-      <group position={[-HOUSE.doorWidth / 2 + 0.05, 0, FACE.front - 0.5]}>
-        <Block size={[0.07, 2.1, 0.9]} position={[0, 1.05, 0]} color="#7a4e2d" />
-        <Block size={[0.09, 0.1, 0.1]} position={[0.04, 1.05, -0.35]} color="#e8b04a" />
-      </group>
     </group>
   )
 }
@@ -234,6 +234,63 @@ function Roof() {
         </mesh>
       ))}
       <Block size={[0.6, 1.6, 0.6]} position={[4.2, 1.3, -1.6]} color="#7a7a85" />
+    </group>
+  )
+}
+
+const DOOR_HEIGHT = 2.1
+const DOOR_COLOR = '#7a4e2d'
+const DOOR_PANEL = '#8f5f3a'
+
+/** Below this swing the door counts as closed and can fade with the front walls. */
+const DOOR_SHUT = 0.05
+
+/**
+ * Front door on a hinge at the left jamb. Raul and the family push it open as they walk through
+ * (into the house from the porch, out from the hall) and a spring swings it shut behind them.
+ * It stays solid while it swings, so the push is visible, and only fades with the cutaway once
+ * it is shut with Raul inside.
+ */
+function FrontDoor({ tracker, people }: { tracker: PlayerTracker; people: { current: readonly Vec2[] } }) {
+  const hinge = useRef<Group>(null)
+  const door = useRef(CLOSED_DOOR)
+  const opacity = useRef(1)
+  const width = HOUSE.doorWidth - 0.04
+
+  useFrame((_, rawDelta) => {
+    const dt = frameDelta(rawDelta)
+    const push = doorPush([tracker, ...people.current], door.current)
+    door.current = stepDoor(door.current, push, dt)
+    const group = hinge.current
+    if (!group) return
+    group.rotation.y = door.current.angle
+
+    const target = tracker.inside && Math.abs(door.current.angle) < DOOR_SHUT ? 0 : 1
+    if (opacity.current === target) return
+    opacity.current = Math.abs(opacity.current - target) < 0.01 ? target : MathUtils.damp(opacity.current, target, 8, dt)
+    const value = opacity.current
+    group.visible = value > 0.02
+    group.traverse((child) => {
+      const material = (child as Mesh).material as Material | undefined
+      if (!material) return
+      material.transparent = value < 1
+      material.opacity = value
+      material.depthWrite = value >= 1
+    })
+  })
+
+  return (
+    <group ref={hinge} position={[-HOUSE.doorWidth / 2 + 0.02, 0, HOUSE.depth / 2 - HOUSE.wallThickness / 2]}>
+      <group position={[width / 2, DOOR_HEIGHT / 2, 0]}>
+        <Block size={[width, DOOR_HEIGHT, 0.08]} color={DOOR_COLOR} />
+        {[-1, 1].map((face) => (
+          <group key={face} position={[0, 0, face * 0.045]}>
+            <Block size={[width - 0.3, 0.7, 0.02]} position={[0, 0.5, 0]} color={DOOR_PANEL} castShadow={false} />
+            <Block size={[width - 0.3, 0.7, 0.02]} position={[0, -0.45, 0]} color={DOOR_PANEL} castShadow={false} />
+            <Block size={[0.1, 0.1, 0.05]} position={[width / 2 - 0.15, -0.05, face * 0.02]} color="#e8b04a" castShadow={false} />
+          </group>
+        ))}
+      </group>
     </group>
   )
 }
