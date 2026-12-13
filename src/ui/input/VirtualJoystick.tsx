@@ -36,7 +36,10 @@ export function VirtualJoystick({ input }: { input: InputController }) {
       ref={baseRef}
       className="joystick"
       aria-hidden="true"
+      onContextMenu={(e) => e.preventDefault()}
       onPointerDown={(e) => {
+        // A long press must not start a text selection or the long-press menu.
+        e.preventDefault()
         pointerId.current = e.pointerId
         try {
           e.currentTarget.setPointerCapture(e.pointerId)
