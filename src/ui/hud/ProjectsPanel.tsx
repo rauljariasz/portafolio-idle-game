@@ -1,8 +1,10 @@
 import { useEffect, useRef } from 'react'
-import { PROJECTS, type Project } from '../../content/projects'
+import { projectsFor, type Project } from '../../content/projects'
 import { CAREER_LEVELS } from '../../domain/career'
 import { isUnlocked, unlockProgress, type UnlockRequirement } from '../../domain/projects'
 import type { GameState } from '../../domain/types'
+import { useI18n } from '../i18n/LocaleProvider'
+import type { Messages } from '../i18n/messages'
 import { Bar } from './Bar'
 import { ICONS, PixelIcon } from './PixelIcon'
 
@@ -14,6 +16,8 @@ interface ProjectsPanelProps {
 /** Real projects from the CV. Locked ones show their title and what reveals them. */
 export function ProjectsPanel({ state, onClose }: ProjectsPanelProps) {
   const closeRef = useRef<HTMLButtonElement>(null)
+  const { locale, t } = useI18n()
+  const projects = projectsFor(locale)
 
   useEffect(() => {
     closeRef.current?.focus()
@@ -24,7 +28,7 @@ export function ProjectsPanel({ state, onClose }: ProjectsPanelProps) {
     return () => window.removeEventListener('keydown', onKey)
   }, [onClose])
 
-  const unlockedCount = PROJECTS.filter((p) => isUnlocked(p, state)).length
+  const unlockedCount = projects.filter((p) => isUnlocked(p, state)).length
 
   return (
     <div className="overlay" onClick={onClose}>
@@ -37,21 +41,21 @@ export function ProjectsPanel({ state, onClose }: ProjectsPanelProps) {
       >
         <header className="cv__header">
           <div>
-            <h2 id="projects-title">Projects</h2>
+            <h2 id="projects-title">{t.projects.title}</h2>
             <p className="cv__title">
-              {unlockedCount} of {PROJECTS.length} unlocked · real work, revealed as Raúl grows
+              {t.projects.count(unlockedCount, projects.length)}
             </p>
           </div>
-          <button ref={closeRef} type="button" className="btn" onClick={onClose} aria-label="Close projects">
+          <button ref={closeRef} type="button" className="btn" onClick={onClose} aria-label={t.projects.close}>
             X
           </button>
         </header>
         <ul className="projects__list">
-          {PROJECTS.map((project) =>
+          {projects.map((project) =>
             isUnlocked(project, state) ? (
-              <UnlockedProject key={project.id} project={project} />
+              <UnlockedProject key={project.id} project={project} t={t} />
             ) : (
-              <LockedProject key={project.id} project={project} state={state} />
+              <LockedProject key={project.id} project={project} state={state} t={t} />
             ),
           )}
         </ul>
@@ -60,7 +64,7 @@ export function ProjectsPanel({ state, onClose }: ProjectsPanelProps) {
   )
 }
 
-function UnlockedProject({ project }: { project: Project }) {
+function UnlockedProject({ project, t }: { project: Project; t: Messages }) {
   return (
     <li className="project project--unlocked">
       <h3 className="project__title">{project.title}</h3>
@@ -73,7 +77,7 @@ function UnlockedProject({ project }: { project: Project }) {
           <li key={h}>{h}</li>
         ))}
       </ul>
-      <ul className="chips" aria-label="Stack">
+      <ul className="chips" aria-label={t.projects.stack}>
         {project.stack.map((tech) => (
           <li key={tech} className="chip">
             {tech}
@@ -84,26 +88,26 @@ function UnlockedProject({ project }: { project: Project }) {
   )
 }
 
-function LockedProject({ project, state }: { project: Project; state: GameState }) {
+function LockedProject({ project, state, t }: { project: Project; state: GameState; t: Messages }) {
   const progress = unlockProgress(project.requirement, state)
   return (
     <li className="project project--locked">
       <h3 className="project__title">
         <PixelIcon grid={ICONS.lock} /> {project.title}
       </h3>
-      <p className="project__lock">{requirementLabel(project.requirement)}</p>
-      <Bar label="Progress" value={progress.current} max={progress.needed} color="var(--rarity-epic)" />
+      <p className="project__lock">{requirementLabel(project.requirement, t)}</p>
+      <Bar label={t.projects.progress} value={progress.current} max={progress.needed} color="var(--rarity-epic)" />
     </li>
   )
 }
 
-function requirementLabel(requirement: UnlockRequirement): string {
+function requirementLabel(requirement: UnlockRequirement, t: Messages): string {
   switch (requirement.kind) {
     case 'start':
-      return 'Available from the start'
+      return t.projects.fromStart
     case 'career':
-      return `Unlocks when Raúl becomes ${CAREER_LEVELS[requirement.level]?.title ?? 'senior enough'} (work or study to earn XP)`
+      return t.projects.career(CAREER_LEVELS[requirement.level]?.title ?? 'Senior')
     case 'skills':
-      return `Unlocks after learning ${requirement.count} in-game skills (study at the bookshelf)`
+      return t.projects.skills(requirement.count)
   }
 }

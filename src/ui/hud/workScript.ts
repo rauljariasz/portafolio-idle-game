@@ -1,3 +1,5 @@
+import type { Locale } from '../../content/locale'
+
 /** One line of the Claude Code panel: what Raul asks, what Claude does, and the outcome. */
 export type ScriptLine =
   | { kind: 'prompt'; text: string }
@@ -118,3 +120,40 @@ export const WORK_SESSIONS: readonly WorkSession[] = [
     ],
   },
 ]
+
+/** Spanish for every non-tool line of each session, in order. Tool calls and code stay as they are. */
+const SPOKEN_ES: readonly (readonly string[])[] = [
+  [
+    'Agrega una mejora de cafetera que haga bajar la energía un 25% más lento',
+    'Los modificadores de desgaste ya multiplican por necesidad, así que es una entrada nueva.',
+    '14 tests pasaron. Con la cafetera, la energía baja un 25% más lento.',
+  ],
+  [
+    'La cámara salta en el celular al caminar. Encuentra la causa raíz.',
+    'El suavizado depende de los fps y solo el jugador limita el delta.',
+    'Los frames irregulares del celular hacen que la cámara se atrase y luego salte.',
+    'frameDelta compartido + MathUtils.damp. Fluido a 30 y a 120 fps.',
+  ],
+  [
+    'Saca el SDK de pagos del caso de uso del checkout',
+    'El caso de uso importa el SDK directamente. Un puerto mantiene limpio el dominio.',
+    '41 tests pasaron. El caso de uso ahora depende solo de PaymentGateway.',
+  ],
+  [
+    'Los chicos se traban detrás de la mesa del comedor. Escribe primero un test.',
+    'Rojo: 6 pares de puntos nunca llegan. Las líneas rectas cruzan la mesa.',
+    'Verde: todas las habitaciones son alcanzables por las puertas.',
+  ],
+]
+
+/** The monitor sessions in the requested language. */
+export function sessionsFor(locale: Locale): readonly WorkSession[] {
+  if (locale === 'en') return WORK_SESSIONS
+  return WORK_SESSIONS.map((session, i) => {
+    let spoken = 0
+    return {
+      ...session,
+      lines: session.lines.map((line) => (line.kind === 'tool' ? line : { ...line, text: SPOKEN_ES[i]?.[spoken++] ?? line.text })),
+    }
+  })
+}

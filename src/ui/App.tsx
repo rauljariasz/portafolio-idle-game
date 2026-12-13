@@ -16,6 +16,7 @@ import { createInputController } from './input/inputController'
 import { useKeyboardControls } from './input/useKeyboardControls'
 import { VirtualJoystick } from './input/VirtualJoystick'
 import { SceneBoundary, supportsWebGL } from './scene/SceneBoundary'
+import { useI18n } from './i18n/LocaleProvider'
 import { useGame } from './useGame'
 
 // three.js is most of the bundle: load the 3D scene in its own chunk so the HUD and CV appear first.
@@ -26,6 +27,7 @@ const findSkill = (id: string) => SKILLS_BY_ID.get(id)
 
 export function App({ repo }: { repo: SaveRepository }) {
   const { state, notices, dismiss, startActivity, buy, resetGame, isNewGame } = useGame(repo)
+  const { t, toggleLocale } = useI18n()
   const webgl = useMemo(supportsWebGL, [])
   const input = useMemo(createInputController, [])
   const touch = useMemo(() => window.matchMedia('(pointer: coarse)').matches, [])
@@ -45,7 +47,7 @@ export function App({ repo }: { repo: SaveRepository }) {
     if (state.activity === 'idle' && nearby && canStart) startActivity(nearby.activity)
   }, [state.activity, nearby, canStart, startActivity])
 
-  useKeyboardControls({ input, enabled: panel === null, onInteract: interact, onOpenCv: openCv, onOpenUpgrades: openUpgrades, onOpenProjects: openProjects })
+  useKeyboardControls({ input, enabled: panel === null, onInteract: interact, onOpenCv: openCv, onOpenUpgrades: openUpgrades, onOpenProjects: openProjects, onToggleLanguage: toggleLocale })
 
   const earnedSkills = useMemo(
     () => state.earnedSkillIds.map(findSkill).filter((s) => s !== undefined),
@@ -56,7 +58,7 @@ export function App({ repo }: { repo: SaveRepository }) {
     <main className="app">
       {webgl ? (
         <SceneBoundary fallback={<SceneFallback />}>
-          <Suspense fallback={<p className="scene-loading" role="status">Building the neighborhood...</p>}>
+          <Suspense fallback={<p className="scene-loading" role="status">{t.loading}</p>}>
             <GameScene activity={state.activity} upgrades={state.upgrades} input={input} onNearbyChange={setNearby} onCancelActivity={stopActivity} onScreenViewChange={setScreenView} paused={onMonitor} hunger={state.needs.hunger} />
           </Suspense>
         </SceneBoundary>
@@ -65,27 +67,28 @@ export function App({ repo }: { repo: SaveRepository }) {
       )}
       <StatusPanel state={state} />
       <div className="hud-buttons">
-        <button type="button" className="panel hud-button" onClick={openCv} aria-label="Open quick CV">
+        <button type="button" className="panel hud-button" onClick={openCv} aria-label={t.hud.openCv}>
           <PixelIcon grid={ICONS.cv} />
-          <span className="hud-button__label">Quick CV</span>
+          <span className="hud-button__label">{t.hud.quickCv}</span>
           {!touch && <kbd>C</kbd>}
         </button>
-        <button type="button" className="panel hud-button" onClick={openUpgrades} aria-label="Open upgrades">
+        <button type="button" className="panel hud-button" onClick={openUpgrades} aria-label={t.hud.openUpgrades}>
           <PixelIcon grid={ICONS.shop} />
-          <span className="hud-button__label">Upgrades</span>
+          <span className="hud-button__label">{t.hud.upgrades}</span>
           {!touch && <kbd>U</kbd>}
         </button>
-        <button type="button" className="panel hud-button" onClick={openProjects} aria-label="Open projects">
+        <button type="button" className="panel hud-button" onClick={openProjects} aria-label={t.hud.openProjects}>
           <PixelIcon grid={ICONS.projects} />
-          <span className="hud-button__label">Projects</span>
+          <span className="hud-button__label">{t.hud.projects}</span>
           {!touch && <kbd>P</kbd>}
         </button>
+        <LanguageButton touch={touch} />
       </div>
       <Notices notices={notices} findSkill={findSkill} onDismiss={dismiss} />
       {onMonitor && <WorkScreen state={state} reducedMotion={reducedMotion} touch={touch} onStop={stopActivity} />}
       <InteractionPrompt activity={state.activity} nearby={nearby} canStart={canStart} touch={touch} onInteract={interact} />
       {webgl && touch && panel === null && <VirtualJoystick input={input} />}
-      {webgl && !touch && <p className="controls-hint">WASD / arrows to move · E to interact · C CV · U upgrades · P projects</p>}
+      {webgl && !touch && <p className="controls-hint">{t.controlsHint}</p>}
       {panel === 'intro' && <IntroPanel touch={touch} onStart={closePanel} onOpenCv={openCv} />}
       {panel === 'cv' && (
         <CvPanel earnedSkills={earnedSkills} skillLevels={state.skillLevels} onClose={closePanel} onReset={resetGame} />
@@ -97,10 +100,26 @@ export function App({ repo }: { repo: SaveRepository }) {
 }
 
 function SceneFallback() {
+  const { t } = useI18n()
   return (
     <div className="scene-fallback" role="status">
-      <p>The 3D world can't run on this device.</p>
-      <p>The Quick CV, projects and upgrades still work from the buttons.</p>
+      {t.fallback.map((line) => (
+        <p key={line}>{line}</p>
+      ))}
     </div>
+  )
+}
+
+/** EN / ES switch: shows both codes with the active one highlighted, so it reads in either language. */
+function LanguageButton({ touch }: { touch: boolean }) {
+  const { locale, t, toggleLocale } = useI18n()
+  return (
+    <button type="button" className="panel hud-button hud-button--language" onClick={toggleLocale} aria-label={t.switchLanguage} title={t.switchLanguage}>
+      <span className="language-switch" aria-hidden="true">
+        <span className={locale === 'en' ? 'is-active' : undefined}>EN</span>
+        <span className={locale === 'es' ? 'is-active' : undefined}>ES</span>
+      </span>
+      {!touch && <kbd>L</kbd>}
+    </button>
   )
 }

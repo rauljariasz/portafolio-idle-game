@@ -1,8 +1,8 @@
 import { useEffect } from 'react'
-import { PROJECTS } from '../../content/projects'
+import { projectsFor } from '../../content/projects'
 import { CAREER_LEVELS } from '../../domain/career'
 import type { Skill } from '../../domain/types'
-import { UPGRADES } from '../../domain/upgrades'
+import { useI18n } from '../i18n/LocaleProvider'
 import type { GameNotice } from '../useGame'
 
 const NOTICE_MS = 4500
@@ -28,6 +28,7 @@ function Notice({ notice, findSkill, onDismiss }: { notice: GameNotice } & Omit<
     const id = window.setTimeout(() => onDismiss(notice.id), NOTICE_MS)
     return () => window.clearTimeout(id)
   }, [notice.id, onDismiss])
+  const { locale, t } = useI18n()
 
   const { event } = notice
   switch (event.type) {
@@ -35,7 +36,7 @@ function Notice({ notice, findSkill, onDismiss }: { notice: GameNotice } & Omit<
       const skill = findSkill(event.skillId)
       return (
         <p className={`notice notice--${skill?.rarity ?? 'common'}`}>
-          New skill: <strong>{skill?.name ?? event.skillId}</strong> <small>({skill?.rarity})</small>
+          {t.notices.newSkill} <strong>{skill?.name ?? event.skillId}</strong> <small>({t.rarity[skill?.rarity ?? 'common']})</small>
         </p>
       )
     }
@@ -43,36 +44,36 @@ function Notice({ notice, findSkill, onDismiss }: { notice: GameNotice } & Omit<
       const skill = findSkill(event.skillId)
       return (
         <p className={`notice notice--${skill?.rarity ?? 'common'}`}>
-          <strong>{skill?.name ?? event.skillId}</strong> reached level {event.level}
+          <strong>{skill?.name ?? event.skillId}</strong> {t.notices.leveled(event.level)}
         </p>
       )
     }
     case 'career-up':
       return (
         <p className="notice notice--legendary">
-          Promoted! Raúl is now <strong>{CAREER_LEVELS[event.level]?.title}</strong>. Work pays more.
+          {t.notices.promoted} <strong>{CAREER_LEVELS[event.level]?.title}</strong>
+          {t.notices.promotedTail}
         </p>
       )
     case 'project-unlocked':
       return (
         <p className="notice notice--epic">
-          Project unlocked: <strong>{PROJECTS.find((p) => p.id === event.projectId)?.title}</strong>. Open Projects to read it.
+          {t.notices.projectUnlocked} <strong>{projectsFor(locale).find((p) => p.id === event.projectId)?.title}</strong>
+          {t.notices.projectTail}
         </p>
       )
     case 'upgrade-bought':
-      return <p className="notice">Bought: {UPGRADES.find((u) => u.id === event.upgrade)?.name}</p>
+      return <p className="notice">{t.notices.bought(t.upgrades[event.upgrade].name)}</p>
     case 'activity-finished':
-      return <p className="notice">Done! Raúl is ready for the next task.</p>
+      return <p className="notice">{t.notices.finished}</p>
     case 'pool-exhausted':
-      return <p className="notice">There is nothing left to learn... for now.</p>
+      return <p className="notice">{t.notices.poolExhausted}</p>
     case 'welcome-back':
       return (
         <p className="notice">
-          Welcome back! You were away for {Math.round(event.offlineMs / 60_000)} min
+          {t.notices.welcomeBack(Math.round(event.offlineMs / 60_000))}
           {(event.skillsLearned > 0 || event.levelUps > 0) && (
-            <>
-              . Raúl learned {event.skillsLearned} new skill(s) and leveled up {event.levelUps}. Check the Quick CV.
-            </>
+            <>{t.notices.offlineGains(event.skillsLearned, event.levelUps)}</>
           )}
         </p>
       )

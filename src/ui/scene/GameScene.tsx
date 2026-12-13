@@ -8,6 +8,7 @@ import { FollowCamera } from './FollowCamera'
 import { House } from './House'
 import { Outdoors } from './Outdoors'
 import type { Vec2 } from '../../world/movement'
+import { useI18n } from '../i18n/LocaleProvider'
 import { RaulMeal, useMealFill } from './RaulMeal'
 import { Player, type PlayerTracker } from './Player'
 
@@ -63,6 +64,7 @@ export function GameScene({ activity, upgrades, input, onNearbyChange, onCancelA
   const dpr = usePixelRatio()
   const reducedMotion = useReducedMotion()
   const mealFill = useMealFill(activity, hunger)
+  const sceneLabel = useI18n().t.sceneLabel
   /** Family positions, written by Family every frame and read by the front door. */
   const familyPositions = useRef<readonly Vec2[]>([])
   const tracker = useRef<PlayerTracker>({ x: SPAWN.x, z: SPAWN.z, inside: false, walkDistance: 0 }).current
@@ -76,7 +78,7 @@ export function GameScene({ activity, upgrades, input, onNearbyChange, onCancelA
       flat
       gl={{ antialias: false }}
       camera={{ fov: 40, near: 0.5, far: 100, position: [0, 13, 15] }}
-      aria-label="Raúl's house and neighborhood"
+      aria-label={sceneLabel}
       role="img"
     >
       <color attach="background" args={[SKY]} />

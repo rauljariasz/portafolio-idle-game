@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { CAREER_LEVELS, careerLevel } from '../../domain/career'
 import type { GameState } from '../../domain/types'
-import { WORK_SESSIONS, type ScriptLine } from './workScript'
+import { useI18n } from '../i18n/LocaleProvider'
+import { sessionsFor, type ScriptLine } from './workScript'
 
 const LINE_DELAY_MS = 900
 const TYPE_DELAY_MS = 35
@@ -19,10 +20,12 @@ interface WorkScreenProps {
 
 /** What Raul sees on his monitor while working: an editor with a Claude Code session running. */
 export function WorkScreen({ state, reducedMotion, touch, onStop }: WorkScreenProps) {
+  const { locale, t } = useI18n()
+  const sessions = sessionsFor(locale)
   const [session, setSession] = useState(0)
   const [shown, setShown] = useState(0)
   const [typed, setTyped] = useState(0)
-  const current = WORK_SESSIONS[session % WORK_SESSIONS.length] ?? WORK_SESSIONS[0]
+  const current = sessions[session % sessions.length] ?? sessions[0]
   const lines = current?.lines ?? []
   const prompt = lines[0]?.text ?? ''
 
@@ -60,7 +63,7 @@ export function WorkScreen({ state, reducedMotion, touch, onStop }: WorkScreenPr
   const level = CAREER_LEVELS[careerLevel(state.xp)]
 
   return (
-    <div className="work-screen" role="dialog" aria-label="Raul's monitor: working with Claude Code">
+    <div className="work-screen" role="dialog" aria-label={t.work.dialog}>
       <div className="ide">
         <div className="ide__titlebar">
           <span className="ide__dots" aria-hidden="true">
@@ -70,7 +73,7 @@ export function WorkScreen({ state, reducedMotion, touch, onStop }: WorkScreenPr
           </span>
           <span>idle-portfolio · Code</span>
           <button type="button" className="ide__stop" onClick={onStop}>
-            Stop working {!touch && <kbd>Esc</kbd>}
+            {t.work.stop} {!touch && <kbd>Esc</kbd>}
           </button>
         </div>
 
@@ -82,8 +85,8 @@ export function WorkScreen({ state, reducedMotion, touch, onStop }: WorkScreenPr
             <i />
           </nav>
 
-          <aside className="ide__explorer" aria-label="Explorer">
-            <p className="ide__heading">Explorer</p>
+          <aside className="ide__explorer" aria-label={t.work.explorer}>
+            <p className="ide__heading">{t.work.explorer}</p>
             <ul>
               {EXPLORER.map((entry) => (
                 <li key={entry} className={entry.trim().endsWith('/') ? 'is-folder' : undefined}>
@@ -93,7 +96,7 @@ export function WorkScreen({ state, reducedMotion, touch, onStop }: WorkScreenPr
             </ul>
           </aside>
 
-          <section className="ide__editor" aria-label={`Editor: ${current?.file ?? ''}`}>
+          <section className="ide__editor" aria-label={t.work.editor(current?.file ?? '')}>
             <div className="ide__tabs">
               <span className="ide__tab is-active">{current?.file.split('/').pop()}</span>
             </div>
@@ -129,7 +132,7 @@ export function WorkScreen({ state, reducedMotion, touch, onStop }: WorkScreenPr
                   <span className="claude-mark" aria-hidden="true">
                     ✻
                   </span>{' '}
-                  Working...
+                  {t.work.working}
                 </p>
               )}
             </div>
@@ -142,10 +145,10 @@ export function WorkScreen({ state, reducedMotion, touch, onStop }: WorkScreenPr
 
         <footer className="ide__statusbar">
           <span>main</span>
-          <span>{level?.title} Developer</span>
-          <span>Coins {Math.floor(state.money)}</span>
-          <span>Energy {Math.round(state.needs.energy)}%</span>
-          <span>Hunger {Math.round(state.needs.hunger)}%</span>
+          <span>{t.status.developer(level?.title ?? '')}</span>
+          <span>{t.work.coins(Math.floor(state.money))}</span>
+          <span>{t.work.energy(Math.round(state.needs.energy))}</span>
+          <span>{t.work.hunger(Math.round(state.needs.hunger))}</span>
         </footer>
       </div>
     </div>

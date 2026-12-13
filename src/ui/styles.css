@@ -477,6 +477,15 @@ button.prompt:disabled {
   .hud-button kbd {
     display: none;
   }
+  /* Same square as the icon buttons: the two codes stack. */
+  .hud-button--language .language-switch {
+    flex-direction: column;
+    gap: 2px;
+    font-size: 10px;
+  }
+  .hud-button--language .language-switch > span {
+    padding: 2px 4px;
+  }
   .notices {
     top: auto;
     bottom: 230px;
@@ -999,4 +1008,28 @@ button.prompt:disabled {
   .ide__titlebar {
     justify-content: space-between;
   }
+}
+
+/* Language switch: both codes visible, the active one highlighted. */
+.language-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-title);
+  font-size: 12px;
+}
+
+.language-switch > span {
+  padding: 4px 6px;
+  color: var(--muted);
+}
+
+.language-switch > span.is-active {
+  background: var(--accent);
+  color: var(--panel-shadow);
+}
+
+button.language-switch {
+  min-height: 44px;
+  cursor: pointer;
 }

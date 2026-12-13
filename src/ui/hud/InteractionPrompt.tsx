@@ -1,7 +1,8 @@
 import type { ActivityId } from '../../domain/types'
 import type { Interactable } from '../../world/layout'
 import { PixelIcon } from './PixelIcon'
-import { ACTIVITY_ICONS, ACTIVITY_STATUS, BLOCKED_REASON } from './activities'
+import { useI18n } from '../i18n/LocaleProvider'
+import { ACTIVITY_ICONS } from './activities'
 
 interface InteractionPromptProps {
   activity: ActivityId
@@ -13,12 +14,13 @@ interface InteractionPromptProps {
 
 /** Context prompt: what Raul can do here, or what he is doing and how to stop. */
 export function InteractionPrompt({ activity, nearby, canStart, touch, onInteract }: InteractionPromptProps) {
+  const { t } = useI18n()
   if (activity !== 'idle') {
     return (
       <div className="panel prompt prompt--busy" role="status">
         <PixelIcon grid={ACTIVITY_ICONS[activity]} />
         <span>
-          {ACTIVITY_STATUS[activity]}... <small>{touch ? 'move the joystick to stop' : 'move to stop'}</small>
+          {t.activityStatus[activity]}... <small>{touch ? t.stopHint.touch : t.stopHint.keyboard}</small>
         </span>
       </div>
     )
@@ -26,11 +28,11 @@ export function InteractionPrompt({ activity, nearby, canStart, touch, onInterac
 
   if (!nearby) return null
 
-  const key = touch ? 'Tap' : 'E'
+  const key = touch ? t.tap : 'E'
   return (
     <button type="button" className="panel prompt" onClick={onInteract} disabled={!canStart}>
       <PixelIcon grid={ACTIVITY_ICONS[nearby.activity]} />
-      <span>{canStart ? nearby.label : BLOCKED_REASON[nearby.activity]}</span>
+      <span>{canStart ? t.interact[nearby.activity] : t.blocked[nearby.activity]}</span>
       {canStart && <kbd>{key}</kbd>}
     </button>
   )

@@ -20,14 +20,15 @@ interface KeyboardControlsOptions {
   onOpenCv: () => void
   onOpenUpgrades: () => void
   onOpenProjects: () => void
+  onToggleLanguage: () => void
 }
 
-/** WASD / arrows move, E / Space / Enter interact, C opens the CV, U opens upgrades, P opens projects. */
-export function useKeyboardControls({ input, enabled, onInteract, onOpenCv, onOpenUpgrades, onOpenProjects }: KeyboardControlsOptions) {
+/** WASD / arrows move, E / Space / Enter interact, C opens the CV, U upgrades, P projects, L switches language. */
+export function useKeyboardControls({ input, enabled, onInteract, onOpenCv, onOpenUpgrades, onOpenProjects, onToggleLanguage }: KeyboardControlsOptions) {
   // Callbacks change often (they close over game state); keep them in refs so held keys survive re-renders.
-  const callbacks = useRef({ onInteract, onOpenCv, onOpenUpgrades, onOpenProjects })
+  const callbacks = useRef({ onInteract, onOpenCv, onOpenUpgrades, onOpenProjects, onToggleLanguage })
   useEffect(() => {
-    callbacks.current = { onInteract, onOpenCv, onOpenUpgrades, onOpenProjects }
+    callbacks.current = { onInteract, onOpenCv, onOpenUpgrades, onOpenProjects, onToggleLanguage }
   })
 
   useEffect(() => {
@@ -67,6 +68,8 @@ export function useKeyboardControls({ input, enabled, onInteract, onOpenCv, onOp
         callbacks.current.onOpenUpgrades()
       } else if (e.code === 'KeyP') {
         callbacks.current.onOpenProjects()
+      } else if (e.code === 'KeyL' && !e.repeat) {
+        callbacks.current.onToggleLanguage()
       }
     }
     const onUp = (e: KeyboardEvent) => {

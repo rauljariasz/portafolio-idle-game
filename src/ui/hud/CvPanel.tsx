@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
-import { BASE_SKILL_GROUPS, EXPERIENCE, PROFILE } from '../../content/cv'
+import { cvFor } from '../../content/cv'
+import { useI18n } from '../i18n/LocaleProvider'
 import type { Rarity, Skill } from '../../domain/types'
 
 const RARITY_ORDER: Rarity[] = ['legendary', 'epic', 'rare', 'common']
@@ -13,6 +14,8 @@ interface CvPanelProps {
 
 export function CvPanel({ earnedSkills, skillLevels, onClose, onReset }: CvPanelProps) {
   const closeRef = useRef<HTMLButtonElement>(null)
+  const { locale, t } = useI18n()
+  const { profile, skillGroups, experience } = cvFor(locale)
 
   useEffect(() => {
     closeRef.current?.focus()
@@ -38,25 +41,25 @@ export function CvPanel({ earnedSkills, skillLevels, onClose, onReset }: CvPanel
       >
         <header className="cv__header">
           <div>
-            <h2 id="cv-title">{PROFILE.name}</h2>
+            <h2 id="cv-title">{profile.name}</h2>
             <p className="cv__title">
-              {PROFILE.title} · {PROFILE.location}
+              {profile.title} · {profile.location}
             </p>
           </div>
-          <button ref={closeRef} type="button" className="btn" onClick={onClose} aria-label="Close CV">
+          <button ref={closeRef} type="button" className="btn" onClick={onClose} aria-label={t.cv.close}>
             X
           </button>
         </header>
 
-        <p className="cv__summary">{PROFILE.summary}</p>
+        <p className="cv__summary">{profile.summary}</p>
         <p>
-          <a href={PROFILE.linkedin} target="_blank" rel="noreferrer">
-            LinkedIn profile
+          <a href={profile.linkedin} target="_blank" rel="noreferrer">
+            {t.cv.linkedin}
           </a>
         </p>
 
-        <h3>Real skills</h3>
-        {BASE_SKILL_GROUPS.map((group) => (
+        <h3>{t.cv.realSkills}</h3>
+        {skillGroups.map((group) => (
           <div key={group.title} className="cv__group">
             <h4>{group.title}</h4>
             <ul className="chips">
@@ -69,22 +72,22 @@ export function CvPanel({ earnedSkills, skillLevels, onClose, onReset }: CvPanel
           </div>
         ))}
 
-        <h3>Learned in-game</h3>
-        <p className="cv__note">Randomly unlocked by studying in this game. Not part of the real CV.</p>
+        <h3>{t.cv.learned}</h3>
+        <p className="cv__note">{t.cv.learnedNote}</p>
         {sorted.length === 0 ? (
-          <p className="cv__empty">Nothing yet. Press Study to learn something new.</p>
+          <p className="cv__empty">{t.cv.empty}</p>
         ) : (
           <ul className="chips">
             {sorted.map((skill) => (
-              <li key={skill.id} className={`chip chip--${skill.rarity}`} title={skill.rarity}>
-                {skill.name} <span className="chip__level">Lv {skillLevels[skill.id] ?? 1}</span>
+              <li key={skill.id} className={`chip chip--${skill.rarity}`} title={t.rarity[skill.rarity]}>
+                {skill.name} <span className="chip__level">{t.cv.level(skillLevels[skill.id] ?? 1)}</span>
               </li>
             ))}
           </ul>
         )}
 
-        <h3>Experience</h3>
-        {EXPERIENCE.map((job) => (
+        <h3>{t.cv.experience}</h3>
+        {experience.map((job) => (
           <section key={job.company} className="cv__job">
             <h4>{job.company}</h4>
             <p className="cv__title">
@@ -95,7 +98,7 @@ export function CvPanel({ earnedSkills, skillLevels, onClose, onReset }: CvPanel
                 <li key={h}>{h}</li>
               ))}
             </ul>
-            {job.stack && <p className="cv__stack">Stack: {job.stack.join(', ')}</p>}
+            {job.stack && <p className="cv__stack">{t.cv.stack}: {job.stack.join(', ')}</p>}
           </section>
         ))}
 
@@ -104,10 +107,10 @@ export function CvPanel({ earnedSkills, skillLevels, onClose, onReset }: CvPanel
             type="button"
             className="btn btn--danger"
             onClick={() => {
-              if (window.confirm('Delete your saved progress and start over?')) onReset()
+              if (window.confirm(t.cv.resetConfirm)) onReset()
             }}
           >
-            Reset progress
+            {t.cv.reset}
           </button>
         </footer>
       </article>
