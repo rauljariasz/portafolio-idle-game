@@ -3,11 +3,33 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#9ad7f5" />
+    <meta name="description" content="Raúl Arias, Software Engineer. A portfolio you can play: an idle game with a quick CV." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>Raul Arias — Idle Dev</title>
+    <!-- Critical styles: the loading screen must paint before any JS or font arrives. -->
+    <style>
+      html, body { margin: 0; height: 100%; background: #9ad7f5; }
+      .boot {
+        position: fixed; inset: 0; display: grid; place-content: center; gap: 16px;
+        font: 16px/1.4 ui-monospace, 'Courier New', monospace; color: #1f1a2b; text-align: center;
+      }
+      .boot__title { font-weight: bold; letter-spacing: 2px; }
+      .boot__bar { width: 200px; height: 14px; margin: 0 auto; border: 3px solid #1f1a2b; background: #ece6f5; overflow: hidden; }
+      .boot__fill { width: 40%; height: 100%; background: #e8b04a; animation: boot 1.2s steps(6) infinite; }
+      @keyframes boot { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+      @media (prefers-reduced-motion: reduce) { .boot__fill { animation: none; width: 100%; } }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div class="boot" role="status">
+        <div class="boot__title">RAÚL ARIAS · IDLE DEV</div>
+        <div class="boot__bar"><div class="boot__fill"></div></div>
+        <div>Loading...</div>
+      </div>
+    </div>
+    <noscript>This portfolio is a game and needs JavaScript. Find Raúl Arias on LinkedIn: linkedin.com/in/rauljariasz</noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

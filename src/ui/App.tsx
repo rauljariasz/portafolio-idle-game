@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react'
+import { Suspense, lazy, useCallback, useMemo, useState } from 'react'
 import type { SaveRepository } from '../application/ports'
 import { SKILL_POOL } from '../content/skillPool'
 import { canStartActivity } from '../domain/game'
@@ -11,8 +11,10 @@ import { StatusPanel } from './hud/StatusPanel'
 import { createInputController } from './input/inputController'
 import { useKeyboardControls } from './input/useKeyboardControls'
 import { VirtualJoystick } from './input/VirtualJoystick'
-import { GameScene } from './scene/GameScene'
 import { useGame } from './useGame'
+
+// three.js is most of the bundle: load the 3D scene in its own chunk so the HUD and CV appear first.
+const GameScene = lazy(() => import('./scene/GameScene').then((m) => ({ default: m.GameScene })))
 
 const SKILLS_BY_ID = new Map(SKILL_POOL.map((skill) => [skill.id, skill]))
 const findSkill = (id: string) => SKILLS_BY_ID.get(id)
@@ -41,7 +43,9 @@ export function App({ repo }: { repo: SaveRepository }) {
 
   return (
     <main className="app">
-      <GameScene activity={state.activity} input={input} onNearbyChange={setNearby} onCancelActivity={stopActivity} />
+      <Suspense fallback={<p className="scene-loading" role="status">Building the neighborhood...</p>}>
+        <GameScene activity={state.activity} input={input} onNearbyChange={setNearby} onCancelActivity={stopActivity} />
+      </Suspense>
       <StatusPanel state={state} />
       <button type="button" className="panel cv-button" onClick={openCv} aria-label="Open quick CV">
         <PixelIcon grid={ICONS.cv} />

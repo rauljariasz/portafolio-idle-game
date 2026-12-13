@@ -1,11 +1,13 @@
 import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useMemo } from 'react'
-import { Fog, Vector3 } from 'three'
+import { Fog, MathUtils, Vector3 } from 'three'
+import { frameDelta } from './frame'
 import type { PlayerTracker } from './Player'
 
 /** LoL-style camera: tilted ~55° from above, trailing the player from the south. */
 const BASE_OFFSET = new Vector3(0, 19, 13)
-const FOLLOW_SPEED = 5
+/** Exponential damping rate: higher follows tighter. Frame-rate independent (see MathUtils.damp). */
+const FOLLOW_SHARPNESS = 10
 const LOOK_HEIGHT = 0.8
 
 /**
@@ -43,11 +45,13 @@ export function FollowCamera({ tracker }: { tracker: PlayerTracker }) {
     camera.lookAt(tracker.x, LOOK_HEIGHT, tracker.z)
   }, [camera, offset, scene, size, tracker])
 
-  useFrame((_, delta) => {
-    const ease = Math.min(1, delta * FOLLOW_SPEED)
-    camera.position.x += (tracker.x + offset.x - camera.position.x) * ease
-    camera.position.y += (offset.y - camera.position.y) * ease
-    camera.position.z += (tracker.z + offset.z - camera.position.z) * ease
+  useFrame((_, rawDelta) => {
+    // Same clamped delta as the player, and damping that converges identically at any frame rate:
+    // irregular mobile frames no longer make the camera alternate between lagging and jumping.
+    const dt = frameDelta(rawDelta)
+    camera.position.x = MathUtils.damp(camera.position.x, tracker.x + offset.x, FOLLOW_SHARPNESS, dt)
+    camera.position.y = MathUtils.damp(camera.position.y, offset.y, FOLLOW_SHARPNESS, dt)
+    camera.position.z = MathUtils.damp(camera.position.z, tracker.z + offset.z, FOLLOW_SHARPNESS, dt)
     camera.lookAt(camera.position.x - offset.x, LOOK_HEIGHT, camera.position.z - offset.z)
   })
 

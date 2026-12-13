@@ -30,7 +30,7 @@ body,
 #root {
   margin: 0;
   height: 100%;
-  background: var(--bg);
+  background: #9ad7f5;
   color: var(--text);
   font-family: var(--font-body);
   font-size: 22px;
@@ -59,6 +59,17 @@ a {
   position: fixed;
   inset: 0;
   overflow: hidden;
+}
+
+.scene-loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  background: #9ad7f5;
+  color: #1f1a2b;
+  font-size: 26px;
 }
 
 /* Pixelated 3D scene: rendered at low resolution, upscaled with nearest-neighbor. */

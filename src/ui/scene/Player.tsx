@@ -1,6 +1,6 @@
 import { useFrame } from '@react-three/fiber'
 import { useEffect, useRef } from 'react'
-import type { Group } from 'three'
+import { MathUtils, type Group } from 'three'
 import type { ActivityId } from '../../domain/types'
 import {
   COLLIDERS,
@@ -15,10 +15,12 @@ import {
 } from '../../world/layout'
 import { moveWithCollisions } from '../../world/movement'
 import type { InputController } from '../input/inputController'
+import { frameDelta } from './frame'
 import { RaulModel, type RaulAnimation } from './RaulModel'
 
 const WALK_SPEED = 4
 const INPUT_DEADZONE = 0.2
+const POSE_SHARPNESS = 8
 
 /** Player position shared with the camera and the house cutaway. Mutated every frame. */
 export interface PlayerTracker {
@@ -72,11 +74,10 @@ export function Player({ activity, input, tracker, reducedMotion, onNearbyChange
   useFrame((_, rawDelta) => {
     const group = root.current
     if (!group) return
-    const delta = Math.min(rawDelta, 0.1)
+    const delta = frameDelta(rawDelta)
     const move = input.read()
     const moving = Math.hypot(move.x, move.z) > INPUT_DEADZONE
     const running = findInteractable(activity)
-    const ease = Math.min(1, delta * 8)
 
     if (running) {
       if (moving) {
@@ -98,9 +99,9 @@ export function Player({ activity, input, tracker, reducedMotion, onNearbyChange
         group.position.z = tz
         group.rotation.y = running.pose.yaw
       }
-      group.position.y += ((arrived ? ty : 0) - group.position.y) * ease
+      group.position.y = MathUtils.damp(group.position.y, arrived ? ty : 0, POSE_SHARPNESS, delta)
       const lying = arrived && running.pose.posture === 'lie'
-      group.rotation.x += ((lying ? -Math.PI / 2 : 0) - group.rotation.x) * ease
+      group.rotation.x = MathUtils.damp(group.rotation.x, lying ? -Math.PI / 2 : 0, POSE_SHARPNESS, delta)
       animation.current = {
         posture: arrived ? running.pose.posture : 'stand',
         walking: !arrived,
@@ -119,8 +120,8 @@ export function Player({ activity, input, tracker, reducedMotion, onNearbyChange
         group.position.z = next.z
         group.rotation.y = Math.atan2(move.x, move.z)
       }
-      group.position.y += (0 - group.position.y) * ease
-      group.rotation.x += (0 - group.rotation.x) * ease
+      group.position.y = MathUtils.damp(group.position.y, 0, POSE_SHARPNESS, delta)
+      group.rotation.x = MathUtils.damp(group.rotation.x, 0, POSE_SHARPNESS, delta)
       animation.current = { posture: 'stand', walking: moving, holdingBook: false }
     }
 

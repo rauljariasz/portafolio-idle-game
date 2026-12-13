@@ -38,7 +38,11 @@ export function VirtualJoystick({ input }: { input: InputController }) {
       aria-hidden="true"
       onPointerDown={(e) => {
         pointerId.current = e.pointerId
-        e.currentTarget.setPointerCapture(e.pointerId)
+        try {
+          e.currentTarget.setPointerCapture(e.pointerId)
+        } catch {
+          // Capture is a nice-to-have (keeps tracking outside the base); never block the joystick on it.
+        }
         update(e)
       }}
       onPointerMove={(e) => {

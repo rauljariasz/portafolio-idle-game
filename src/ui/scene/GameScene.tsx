@@ -1,4 +1,4 @@
-import { Canvas } from '@react-three/fiber'
+import { Canvas, useThree } from '@react-three/fiber'
 import { useEffect, useRef, useState } from 'react'
 import type { ActivityId } from '../../domain/types'
 import { SPAWN, type Interactable } from '../../world/layout'
@@ -29,6 +29,15 @@ function usePixelRatio() {
 function useReducedMotion() {
   const [reduced] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches)
   return reduced
+}
+
+/** Dev-only: exposes the camera and player tracker for browser debugging. Stripped from production builds. */
+function DevBridge({ tracker }: { tracker: PlayerTracker }) {
+  const camera = useThree((s) => s.camera)
+  useEffect(() => {
+    if (import.meta.env.DEV) Object.assign(window, { __game: { camera, tracker } })
+  }, [camera, tracker])
+  return null
 }
 
 interface GameSceneProps {
@@ -78,6 +87,7 @@ export function GameScene({ activity, input, onNearbyChange, onCancelActivity }:
         onCancelActivity={onCancelActivity}
       />
       <FollowCamera tracker={tracker} />
+      <DevBridge tracker={tracker} />
     </Canvas>
   )
 }
