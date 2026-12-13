@@ -11,6 +11,16 @@ A personal portfolio disguised as an idle browser game. You play as Raúl, a sof
 | `npm run typecheck` | Type-check the project |
 | `npm run build` | Type-check and build for production |
 
+## Deploy (GitHub Pages)
+
+`.github/workflows/deploy.yml` tests, builds and publishes on every push to `main`.
+
+1. Create the repository on GitHub and push `main`.
+2. In the repository: **Settings → Pages → Build and deployment → Source: GitHub Actions**.
+3. Push to `main` (or run the workflow by hand). The site goes to `https://<user>.github.io/<repo>/`, or to the root for a `<user>.github.io` repository.
+
+The build reads two environment variables, which the workflow sets for you: `BASE_PATH` (the path the site is served from) and `SITE_URL` (absolute URL used by the social share card).
+
 ## Controls
 
 | Device | Move | Interact | Quick CV | Upgrades | Projects |
