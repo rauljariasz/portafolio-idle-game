@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { ActivityId, UpgradeId } from '../../domain/types'
 import { SPAWN, type Interactable } from '../../world/layout'
 import type { InputController } from '../input/inputController'
+import { Family } from './Family'
 import { FollowCamera } from './FollowCamera'
 import { House } from './House'
 import { Outdoors } from './Outdoors'
@@ -51,7 +52,7 @@ interface GameSceneProps {
 export function GameScene({ activity, upgrades, input, onNearbyChange, onCancelActivity }: GameSceneProps) {
   const dpr = usePixelRatio()
   const reducedMotion = useReducedMotion()
-  const tracker = useRef<PlayerTracker>({ x: SPAWN.x, z: SPAWN.z, inside: false }).current
+  const tracker = useRef<PlayerTracker>({ x: SPAWN.x, z: SPAWN.z, inside: false, walkDistance: 0 }).current
 
   return (
     <Canvas
@@ -88,6 +89,7 @@ export function GameScene({ activity, upgrades, input, onNearbyChange, onCancelA
         onNearbyChange={onNearbyChange}
         onCancelActivity={onCancelActivity}
       />
+      <Family activity={activity} upgrades={upgrades} tracker={tracker} reducedMotion={reducedMotion} />
       <FollowCamera tracker={tracker} />
       <DevBridge tracker={tracker} />
     </Canvas>

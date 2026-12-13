@@ -245,6 +245,9 @@ function KitchenTable({ coffee, mealPrep }: { coffee: boolean; mealPrep: boolean
       {/* Chair on the near side */}
       <Block size={[0.55, 0.1, 0.55]} position={[0, 0.45, -0.95]} color="#8a5e33" />
       <Block size={[0.55, 0.7, 0.1]} position={[0, 0.8, -1.2]} color="#8a5e33" />
+      {/* Chair on the far side, used by the family */}
+      <Block size={[0.55, 0.1, 0.55]} position={[0, 0.45, 1.05]} color="#8a5e33" />
+      <Block size={[0.55, 0.7, 0.1]} position={[0, 0.8, 1.3]} color="#8a5e33" />
     </group>
   )
 }
