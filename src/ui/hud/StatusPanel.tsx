@@ -1,19 +1,35 @@
 import { CAREER_LEVELS, careerLevel, careerProgress } from '../../domain/career'
 import { NEED_MAX, STUDY_SECONDS_PER_SKILL, efficiency } from '../../domain/game'
+import { useState } from 'react'
 import type { GameState } from '../../domain/types'
 import { ACTIVITY_STATUS, NEEDS } from './activities'
 import { Bar } from './Bar'
 
 const LOW_NEED = 25
 
+const startsCollapsed = () => window.matchMedia('(max-width: 640px)').matches
+
 export function StatusPanel({ state }: { state: GameState }) {
+  const [collapsed, setCollapsed] = useState(startsCollapsed)
   const eff = Math.round(efficiency(state.needs) * 100)
   const level = careerLevel(state.xp)
   const progress = careerProgress(state.xp)
   const next = CAREER_LEVELS[level + 1]
   return (
-    <section className="panel status" aria-label="Character status">
-      <h1 className="status__name">Raúl Arias</h1>
+    <section className={`panel status${collapsed ? ' status--collapsed' : ''}`} aria-label="Character status">
+      <div className="status__header">
+        <h1 className="status__name">Raúl Arias</h1>
+        <button
+          type="button"
+          className="status__toggle"
+          onClick={() => setCollapsed((c) => !c)}
+          aria-expanded={!collapsed}
+          aria-controls="status-details"
+          aria-label={collapsed ? 'Show full status' : 'Show compact status'}
+        >
+          {collapsed ? '+' : '−'}
+        </button>
+      </div>
       <p className="status__career">{CAREER_LEVELS[level]?.title} Developer</p>
       <p className="status__activity">{ACTIVITY_STATUS[state.activity]}</p>
       {NEEDS.map((need) => (
@@ -26,6 +42,7 @@ export function StatusPanel({ state }: { state: GameState }) {
           low={state.needs[need.key] < LOW_NEED}
         />
       ))}
+      <div id="status-details" className="status__details">
       <Bar label="Next skill" value={state.studySeconds} max={STUDY_SECONDS_PER_SKILL} color="var(--accent)" />
       <Bar
         label={next ? `XP to ${next.title}` : 'Max career level'}
@@ -47,6 +64,7 @@ export function StatusPanel({ state }: { state: GameState }) {
           <dd>+{state.earnedSkillIds.length}</dd>
         </div>
       </dl>
+      </div>
     </section>
   )
 }

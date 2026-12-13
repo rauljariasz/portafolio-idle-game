@@ -28,7 +28,7 @@ export function useGame(repo: SaveRepository) {
     const resumed = resumeGame(saved, Date.now(), ctx)
     // Projects only count as unlocked "while away" when there was a save to compare against.
     const unlocked = saved ? newlyUnlocked(PROJECTS, saved.state, resumed.state) : []
-    return { ...resumed, unlocked }
+    return { ...resumed, unlocked, isNewGame: saved === null }
   })
   const stateRef = useRef<GameState>(initial.state)
   const [state, setState] = useState<GameState>(initial.state)
@@ -130,5 +130,5 @@ export function useGame(repo: SaveRepository) {
     window.location.reload()
   }, [repo])
 
-  return { state, notices, dismiss, startActivity, buy, resetGame }
+  return { state, notices, dismiss, startActivity, buy, resetGame, isNewGame: initial.isNewGame }
 }

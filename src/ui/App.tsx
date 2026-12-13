@@ -5,6 +5,7 @@ import { canStartActivity } from '../domain/game'
 import type { Interactable } from '../world/layout'
 import { CvPanel } from './hud/CvPanel'
 import { InteractionPrompt } from './hud/InteractionPrompt'
+import { IntroPanel } from './hud/IntroPanel'
 import { Notices } from './hud/Notices'
 import { ICONS, PixelIcon } from './hud/PixelIcon'
 import { StatusPanel } from './hud/StatusPanel'
@@ -13,6 +14,7 @@ import { UpgradesPanel } from './hud/UpgradesPanel'
 import { createInputController } from './input/inputController'
 import { useKeyboardControls } from './input/useKeyboardControls'
 import { VirtualJoystick } from './input/VirtualJoystick'
+import { SceneBoundary, supportsWebGL } from './scene/SceneBoundary'
 import { useGame } from './useGame'
 
 // three.js is most of the bundle: load the 3D scene in its own chunk so the HUD and CV appear first.
@@ -22,11 +24,12 @@ const SKILLS_BY_ID = new Map(SKILL_POOL.map((skill) => [skill.id, skill]))
 const findSkill = (id: string) => SKILLS_BY_ID.get(id)
 
 export function App({ repo }: { repo: SaveRepository }) {
-  const { state, notices, dismiss, startActivity, buy, resetGame } = useGame(repo)
+  const { state, notices, dismiss, startActivity, buy, resetGame, isNewGame } = useGame(repo)
+  const webgl = useMemo(supportsWebGL, [])
   const input = useMemo(createInputController, [])
   const touch = useMemo(() => window.matchMedia('(pointer: coarse)').matches, [])
   const [nearby, setNearby] = useState<Interactable | null>(null)
-  const [panel, setPanel] = useState<'cv' | 'upgrades' | 'projects' | null>(null)
+  const [panel, setPanel] = useState<'intro' | 'cv' | 'upgrades' | 'projects' | null>(isNewGame ? 'intro' : null)
   const openCv = useCallback(() => setPanel('cv'), [])
   const openUpgrades = useCallback(() => setPanel('upgrades'), [])
   const openProjects = useCallback(() => setPanel('projects'), [])
@@ -47,9 +50,15 @@ export function App({ repo }: { repo: SaveRepository }) {
 
   return (
     <main className="app">
-      <Suspense fallback={<p className="scene-loading" role="status">Building the neighborhood...</p>}>
-        <GameScene activity={state.activity} upgrades={state.upgrades} input={input} onNearbyChange={setNearby} onCancelActivity={stopActivity} />
-      </Suspense>
+      {webgl ? (
+        <SceneBoundary fallback={<SceneFallback />}>
+          <Suspense fallback={<p className="scene-loading" role="status">Building the neighborhood...</p>}>
+            <GameScene activity={state.activity} upgrades={state.upgrades} input={input} onNearbyChange={setNearby} onCancelActivity={stopActivity} />
+          </Suspense>
+        </SceneBoundary>
+      ) : (
+        <SceneFallback />
+      )}
       <StatusPanel state={state} />
       <div className="hud-buttons">
         <button type="button" className="panel hud-button" onClick={openCv} aria-label="Open quick CV">
@@ -70,13 +79,23 @@ export function App({ repo }: { repo: SaveRepository }) {
       </div>
       <Notices notices={notices} findSkill={findSkill} onDismiss={dismiss} />
       <InteractionPrompt activity={state.activity} nearby={nearby} canStart={canStart} touch={touch} onInteract={interact} />
-      {touch && panel === null && <VirtualJoystick input={input} />}
-      {!touch && <p className="controls-hint">WASD / arrows to move · E to interact · C CV · U upgrades · P projects</p>}
+      {webgl && touch && panel === null && <VirtualJoystick input={input} />}
+      {webgl && !touch && <p className="controls-hint">WASD / arrows to move · E to interact · C CV · U upgrades · P projects</p>}
+      {panel === 'intro' && <IntroPanel touch={touch} onStart={closePanel} onOpenCv={openCv} />}
       {panel === 'cv' && (
         <CvPanel earnedSkills={earnedSkills} skillLevels={state.skillLevels} onClose={closePanel} onReset={resetGame} />
       )}
       {panel === 'upgrades' && <UpgradesPanel state={state} onBuy={buy} onClose={closePanel} />}
       {panel === 'projects' && <ProjectsPanel state={state} onClose={closePanel} />}
     </main>
+  )
+}
+
+function SceneFallback() {
+  return (
+    <div className="scene-fallback" role="status">
+      <p>The 3D world can't run on this device.</p>
+      <p>The Quick CV, projects and upgrades still work from the buttons.</p>
+    </div>
   )
 }
