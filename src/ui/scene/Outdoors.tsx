@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import type { UpgradeId } from '../../domain/types'
 import { BUSHES, CAR_SPOT, HOUSE_INTERIOR, TREES, isInside } from '../../world/layout'
 import { Block } from './Block'
+import { StaticMerge } from './StaticMerge'
 import { seededRandom } from '../../world/seededRandom'
 
 const GRASS = '#6cbf4f'
@@ -14,7 +15,7 @@ export function Outdoors({ upgrades }: { upgrades: readonly UpgradeId[] }) {
   const decorations = useMemo(() => buildDecorations(), [])
 
   return (
-    <group>
+    <StaticMerge key={upgrades.join()}>
       {/* Ground extends well past the walkable area and fades into the fog. */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.01, 0]} receiveShadow>
         <planeGeometry args={[160, 160]} />
@@ -58,7 +59,7 @@ export function Outdoors({ upgrades }: { upgrades: readonly UpgradeId[] }) {
       {decorations.flowers.map((f, i) => (
         <Block key={`f${i}`} size={[0.14, 0.14, 0.14]} position={[f.x, 0.12, f.z]} color={f.color} castShadow={false} />
       ))}
-    </group>
+    </StaticMerge>
   )
 }
 

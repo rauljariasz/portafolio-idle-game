@@ -32,12 +32,14 @@ function useReducedMotion() {
   return reduced
 }
 
-/** Dev-only: exposes the camera and player tracker for browser debugging. Stripped from production builds. */
+/** Dev-only: exposes the camera, renderer and player tracker for browser debugging. Stripped from production builds. */
 function DevBridge({ tracker }: { tracker: PlayerTracker }) {
   const camera = useThree((s) => s.camera)
+  const gl = useThree((s) => s.gl)
+  const scene = useThree((s) => s.scene)
   useEffect(() => {
-    if (import.meta.env.DEV) Object.assign(window, { __game: { camera, tracker } })
-  }, [camera, tracker])
+    if (import.meta.env.DEV) Object.assign(window, { __game: { camera, gl, scene, tracker } })
+  }, [camera, gl, scene, tracker])
   return null
 }
 

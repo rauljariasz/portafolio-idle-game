@@ -3,6 +3,7 @@ import { useRef } from 'react'
 import type { Group } from 'three'
 import type { Posture } from '../../world/layout'
 import { Block } from './Block'
+import { StaticMerge } from './StaticMerge'
 import type { Look } from './looks'
 
 const HIP_HEIGHT = 0.7
@@ -79,46 +80,52 @@ export function PersonModel({
       <group ref={body}>
         {[-1, 1].map((side) => (
           <group key={side} ref={side < 0 ? leftLeg : rightLeg} position={[side * 0.14, HIP_HEIGHT, 0]}>
-            <Block size={[0.22, 0.7, 0.25]} position={[0, -0.35, 0]} color={dress ? bottom.legs : bottom.color} />
-            <Block size={[0.24, 0.1, 0.32]} position={[0, -0.65, 0.04]} color={shoes} />
+            <StaticMerge>
+              <Block size={[0.22, 0.7, 0.25]} position={[0, -0.35, 0]} color={dress ? bottom.legs : bottom.color} />
+              <Block size={[0.24, 0.1, 0.32]} position={[0, -0.65, 0.04]} color={shoes} />
+            </StaticMerge>
           </group>
         ))}
 
-        {/* Torso */}
-        {look.midriff ? (
-          <>
-            <Block size={[0.56, 0.4, 0.3]} position={[0, 1.15, 0]} color={top.color} />
-            <Block size={[0.5, 0.12, 0.27]} position={[0, 0.89, 0]} color={skin} />
-            <Block size={[0.58, 0.14, 0.31]} position={[0, 0.77, 0]} color={bottom.color} />
-          </>
-        ) : (
-          <Block size={[0.6, 0.65, 0.32]} position={[0, 1.02, 0]} color={top.color} />
-        )}
-        {top.collar && <Block size={[0.4, 0.06, 0.34]} position={[0, 1.33, 0]} color={top.collar} />}
-        {dress && <Block size={[0.82, 0.38, 0.56]} position={[0, 0.66, 0]} color={bottom.color} />}
-        {dress && look.accent && <Block size={[0.3, 0.12, 0.06]} position={[0, 0.98, 0.17]} color={look.accent} />}
-        <Block size={[0.2, 0.08, 0.2]} position={[0, 1.37, 0]} color={skin} />
+        <StaticMerge>
+          {/* Torso */}
+          {look.midriff ? (
+            <>
+              <Block size={[0.56, 0.4, 0.3]} position={[0, 1.15, 0]} color={top.color} />
+              <Block size={[0.5, 0.12, 0.27]} position={[0, 0.89, 0]} color={skin} />
+              <Block size={[0.58, 0.14, 0.31]} position={[0, 0.77, 0]} color={bottom.color} />
+            </>
+          ) : (
+            <Block size={[0.6, 0.65, 0.32]} position={[0, 1.02, 0]} color={top.color} />
+          )}
+          {top.collar && <Block size={[0.4, 0.06, 0.34]} position={[0, 1.33, 0]} color={top.collar} />}
+          {dress && <Block size={[0.82, 0.38, 0.56]} position={[0, 0.66, 0]} color={bottom.color} />}
+          {dress && look.accent && <Block size={[0.3, 0.12, 0.06]} position={[0, 0.98, 0.17]} color={look.accent} />}
+          <Block size={[0.2, 0.08, 0.2]} position={[0, 1.37, 0]} color={skin} />
+        </StaticMerge>
 
         {[-1, 1].map((side) => (
           <group key={side} ref={side < 0 ? leftArm : rightArm} position={[side * 0.39, 1.3, 0]}>
-            {top.sleeves === 'long' ? (
-              <>
-                <Block size={[0.16, 0.6, 0.2]} position={[0, -0.28, 0]} color={top.color} />
-                <Block size={[0.14, 0.12, 0.16]} position={[0, -0.62, 0]} color={skin} />
-              </>
-            ) : (
-              <>
-                {top.sleeves === 'short' && <Block size={[0.18, 0.24, 0.22]} position={[0, -0.1, 0]} color={top.color} />}
-                <Block
-                  size={[0.14, top.sleeves === 'short' ? 0.42 : 0.62, 0.17]}
-                  position={[0, top.sleeves === 'short' ? -0.42 : -0.32, 0]}
-                  color={skin}
-                />
-              </>
-            )}
-            {side > 0 && look.bag && (
-              <Block size={[0.12, 0.28, 0.32]} position={[0.12, -0.5, 0]} color={look.bag} />
-            )}
+            <StaticMerge>
+              {top.sleeves === 'long' ? (
+                <>
+                  <Block size={[0.16, 0.6, 0.2]} position={[0, -0.28, 0]} color={top.color} />
+                  <Block size={[0.14, 0.12, 0.16]} position={[0, -0.62, 0]} color={skin} />
+                </>
+              ) : (
+                <>
+                  {top.sleeves === 'short' && <Block size={[0.18, 0.24, 0.22]} position={[0, -0.1, 0]} color={top.color} />}
+                  <Block
+                    size={[0.14, top.sleeves === 'short' ? 0.42 : 0.62, 0.17]}
+                    position={[0, top.sleeves === 'short' ? -0.42 : -0.32, 0]}
+                    color={skin}
+                  />
+                </>
+              )}
+              {side > 0 && look.bag && (
+                <Block size={[0.12, 0.28, 0.32]} position={[0.12, -0.5, 0]} color={look.bag} />
+              )}
+            </StaticMerge>
           </group>
         ))}
 
@@ -127,7 +134,9 @@ export function PersonModel({
         </group>
 
         <group position={[0, 1.6 + 0.23 * (look.headScale - 1), 0]} scale={look.headScale}>
-          <Head look={look} />
+          <StaticMerge>
+            <Head look={look} />
+          </StaticMerge>
         </group>
       </group>
     </group>
