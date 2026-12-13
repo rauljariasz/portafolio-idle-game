@@ -1,6 +1,6 @@
 import { FURNITURE } from '../../../world/layout'
 import { Block } from '../Block'
-import { FACE, FLOOR_Y, Picture, Plant, Rug } from './parts'
+import { FLOOR_Y, Plant, Rug } from './parts'
 
 /** Hall and living: TV, a runner from the front door, coat rack and doormat. */
 export function Hall() {
@@ -8,7 +8,7 @@ export function Hall() {
   return (
     <group>
       <Rug x={0} z={2.3} width={1.3} depth={3.6} color="#b0413e" border="#7a2a28" />
-      <Rug x={0} z={4.85} width={1.2} depth={0.5} color="#6b4423" />
+      <Doormat />
 
       {/* TV against the office wall, screen facing the hall. */}
       <group position={[tvStand.x, FLOOR_Y, tvStand.z]}>
@@ -24,7 +24,19 @@ export function Hall() {
         <Block size={[0.22, 0.45, 0.12]} position={[0.15, 1.3, 0]} color="#2f6fd6" />
       </group>
       <Plant x={1.55} z={4.8} scale={0.8} />
-      <Picture at={[0, FACE.front - 0.03]} y={2.35} size={[0.5, 0.3]} frame="#e8b04a" colors={['#f4efe4']} facing="north" />
     </group>
   )
 }
+
+/** Coir doormat inside the front door: tan fibers, dark border and ribs so it reads as a mat from above. */
+function Doormat() {
+  return (
+    <group position={[0, 0, 4.8]}>
+      <Rug x={0} z={0} width={1.1} depth={0.6} color="#c9a064" border="#5a3a22" />
+      {[-0.3, -0.1, 0.1, 0.3].map((x) => (
+        <Block key={x} size={[0.07, 0.02, 0.32]} position={[x, FLOOR_Y + 0.03, 0]} color="#a87d45" castShadow={false} />
+      ))}
+    </group>
+  )
+}
+
