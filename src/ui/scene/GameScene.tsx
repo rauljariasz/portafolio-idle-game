@@ -1,6 +1,6 @@
 import { Canvas, useThree } from '@react-three/fiber'
 import { useEffect, useRef, useState } from 'react'
-import type { ActivityId } from '../../domain/types'
+import type { ActivityId, UpgradeId } from '../../domain/types'
 import { SPAWN, type Interactable } from '../../world/layout'
 import type { InputController } from '../input/inputController'
 import { FollowCamera } from './FollowCamera'
@@ -42,12 +42,13 @@ function DevBridge({ tracker }: { tracker: PlayerTracker }) {
 
 interface GameSceneProps {
   activity: ActivityId
+  upgrades: readonly UpgradeId[]
   input: InputController
   onNearbyChange: (item: Interactable | null) => void
   onCancelActivity: () => void
 }
 
-export function GameScene({ activity, input, onNearbyChange, onCancelActivity }: GameSceneProps) {
+export function GameScene({ activity, upgrades, input, onNearbyChange, onCancelActivity }: GameSceneProps) {
   const dpr = usePixelRatio()
   const reducedMotion = useReducedMotion()
   const tracker = useRef<PlayerTracker>({ x: SPAWN.x, z: SPAWN.z, inside: false }).current
@@ -76,10 +77,11 @@ export function GameScene({ activity, input, onNearbyChange, onCancelActivity }:
         shadow-camera-top={20}
         shadow-camera-bottom={-20}
       />
-      <Outdoors />
-      <House tracker={tracker} />
+      <Outdoors upgrades={upgrades} />
+      <House tracker={tracker} upgrades={upgrades} />
       <Player
         activity={activity}
+        upgrades={upgrades}
         input={input}
         tracker={tracker}
         reducedMotion={reducedMotion}

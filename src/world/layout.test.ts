@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { BUSHES, COLLIDERS, HOUSE_INTERIOR, INTERACTABLES, PLAYER_RADIUS, SPAWN, WORLD_BOUNDS, findNearbyInteractable, isInside } from './layout'
+import { BUSHES, CAR_SPOT, COLLIDERS, HOUSE_INTERIOR, collidersFor, INTERACTABLES, PLAYER_RADIUS, SPAWN, WORLD_BOUNDS, findNearbyInteractable, isInside } from './layout'
 import { collides } from './movement'
 
 describe('world layout', () => {
@@ -47,6 +47,21 @@ describe('bushes', () => {
   it('keep the path from the door to the street clear', () => {
     for (let z = HOUSE_INTERIOR.maxZ; z < 12; z += 0.5) {
       expect(collides({ x: 0, z }, COLLIDERS, PLAYER_RADIUS), `z=${z}`).toBe(false)
+    }
+  })
+})
+
+describe('collidersFor', () => {
+  it('adds the parked car only when the family car is owned', () => {
+    const carSpot = { x: CAR_SPOT.x, z: CAR_SPOT.z }
+    expect(collides(carSpot, collidersFor([]), PLAYER_RADIUS)).toBe(false)
+    expect(collides(carSpot, collidersFor(['family-car']), PLAYER_RADIUS)).toBe(true)
+  })
+
+  it('keeps every interaction point reachable with every upgrade owned', () => {
+    const all = collidersFor(['mechanical-keyboard', 'ergonomic-chair', 'second-monitor', 'online-courses', 'coffee-machine', 'meal-prep', 'family-car'])
+    for (const point of [SPAWN, ...INTERACTABLES.map((i) => i.standPoint)]) {
+      expect(collides(point, all, PLAYER_RADIUS)).toBe(false)
     }
   })
 })

@@ -1,5 +1,7 @@
 import { useEffect } from 'react'
+import { CAREER_LEVELS } from '../../domain/career'
 import type { Skill } from '../../domain/types'
+import { UPGRADES } from '../../domain/upgrades'
 import type { GameNotice } from '../useGame'
 
 const NOTICE_MS = 4500
@@ -36,6 +38,22 @@ function Notice({ notice, findSkill, onDismiss }: { notice: GameNotice } & Omit<
         </p>
       )
     }
+    case 'skill-leveled': {
+      const skill = findSkill(event.skillId)
+      return (
+        <p className={`notice notice--${skill?.rarity ?? 'common'}`}>
+          <strong>{skill?.name ?? event.skillId}</strong> reached level {event.level}
+        </p>
+      )
+    }
+    case 'career-up':
+      return (
+        <p className="notice notice--legendary">
+          Promoted! Raúl is now <strong>{CAREER_LEVELS[event.level]?.title}</strong>. Work pays more.
+        </p>
+      )
+    case 'upgrade-bought':
+      return <p className="notice">Bought: {UPGRADES.find((u) => u.id === event.upgrade)?.name}</p>
     case 'activity-finished':
       return <p className="notice">Done! Raúl is ready for the next task.</p>
     case 'pool-exhausted':
@@ -44,7 +62,11 @@ function Notice({ notice, findSkill, onDismiss }: { notice: GameNotice } & Omit<
       return (
         <p className="notice">
           Welcome back! You were away for {Math.round(event.offlineMs / 60_000)} min
-          {event.skillsLearned > 0 && <> and Raúl learned {event.skillsLearned} new skill(s). Check the Quick CV.</>}
+          {(event.skillsLearned > 0 || event.levelUps > 0) && (
+            <>
+              . Raúl learned {event.skillsLearned} new skill(s) and leveled up {event.levelUps}. Check the Quick CV.
+            </>
+          )}
         </p>
       )
   }

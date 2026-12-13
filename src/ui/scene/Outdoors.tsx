@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
-import { BUSHES, HOUSE_INTERIOR, TREES, isInside } from '../../world/layout'
+import type { UpgradeId } from '../../domain/types'
+import { BUSHES, CAR_SPOT, HOUSE_INTERIOR, TREES, isInside } from '../../world/layout'
 import { Block } from './Block'
 import { seededRandom } from '../../world/seededRandom'
 
@@ -9,7 +10,7 @@ const STREET_Z = 13.8
 const FLOWER_COLORS = ['#f2d04a', '#e8667a', '#ffffff', '#b57cf2']
 
 /** Ground, path, street and vegetation around the house. */
-export function Outdoors() {
+export function Outdoors({ upgrades }: { upgrades: readonly UpgradeId[] }) {
   const decorations = useMemo(() => buildDecorations(), [])
 
   return (
@@ -41,6 +42,8 @@ export function Outdoors() {
       <Block size={[0.12, 1, 0.12]} position={[1.4, 0.5, 11.1]} color="#6b4423" />
       <Block size={[0.4, 0.3, 0.55]} position={[1.4, 1.1, 11.1]} color="#d1495b" />
 
+      {upgrades.includes('family-car') && <FamilyCar />}
+
       {TREES.map((tree, i) => (
         <Tree key={`t${i}`} x={tree.x} z={tree.z} scale={decorations.treeScales[i] ?? 1} />
       ))}
@@ -54,6 +57,25 @@ export function Outdoors() {
 
       {decorations.flowers.map((f, i) => (
         <Block key={`f${i}`} size={[0.14, 0.14, 0.14]} position={[f.x, 0.12, f.z]} color={f.color} castShadow={false} />
+      ))}
+    </group>
+  )
+}
+
+function FamilyCar() {
+  const { x, z, width, depth } = CAR_SPOT
+  return (
+    <group position={[x, 0, z]}>
+      <Block size={[width, 0.6, depth]} position={[0, 0.5, 0]} color="#2f6fd6" />
+      <Block size={[width * 0.55, 0.5, depth * 0.9]} position={[-0.2, 1.05, 0]} color="#2f6fd6" />
+      <Block size={[width * 0.5, 0.36, depth * 0.92]} position={[-0.2, 1.05, 0]} color="#9fd8ff" castShadow={false} />
+      {[
+        [-1, -0.8],
+        [1, -0.8],
+        [-1, 0.8],
+        [1, 0.8],
+      ].map(([wx = 0, wz = 0]) => (
+        <Block key={`${wx}${wz}`} size={[0.55, 0.55, 0.2]} position={[wx, 0.28, wz]} color="#151515" />
       ))}
     </group>
   )

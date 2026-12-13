@@ -193,7 +193,7 @@ button.prompt:disabled {
   color: var(--muted);
 }
 .prompt kbd,
-.cv-button kbd {
+.hud-button kbd {
   padding: 0 8px;
   border: 2px solid var(--accent);
   color: var(--accent);
@@ -215,10 +215,17 @@ button.prompt:disabled {
   }
 }
 
-.cv-button {
+.hud-buttons {
   position: absolute;
   top: 16px;
   right: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+  z-index: var(--z-hud);
+}
+.hud-button {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -229,9 +236,8 @@ button.prompt:disabled {
   font-size: 22px;
   cursor: pointer;
   border-color: var(--accent);
-  z-index: var(--z-hud);
 }
-.cv-button:hover {
+.hud-button:hover {
   background: #2a2340;
 }
 
@@ -274,7 +280,7 @@ button.prompt:disabled {
 /* ---------- Notices ---------- */
 .notices {
   position: absolute;
-  top: 84px;
+  top: 150px;
   right: 16px;
   display: flex;
   flex-direction: column;
@@ -448,16 +454,19 @@ button.prompt:disabled {
   .status__stats dd {
     font-size: 20px;
   }
-  .cv-button {
+  .hud-buttons {
     top: 8px;
     right: 8px;
+    gap: 8px;
+  }
+  .hud-button {
     min-width: 56px;
     min-height: 56px;
     justify-content: center;
     padding: 4px;
   }
-  .cv-button__label,
-  .cv-button kbd {
+  .hud-button__label,
+  .hud-button kbd {
     display: none;
   }
   .notices {
@@ -486,4 +495,58 @@ button.prompt:disabled {
     animation: none !important;
     transition: none !important;
   }
+}
+
+/* ---------- Career & shop ---------- */
+.status__career {
+  margin: 4px 0 0;
+  color: var(--rarity-epic);
+  font-size: 20px;
+}
+.chip__level {
+  color: var(--muted);
+  font-size: 16px;
+}
+.shop__list {
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 10px;
+}
+.shop__item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 3px solid var(--panel-edge);
+}
+.shop__item--owned {
+  border-color: var(--need-family);
+}
+.shop .shop__name {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-size: 11px;
+}
+.shop__desc {
+  margin: 6px 0 0;
+  color: var(--muted);
+}
+.shop__buy {
+  min-width: 96px;
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.shop__buy:disabled {
+  cursor: not-allowed;
+  border-color: var(--panel-edge);
+  color: var(--muted);
+}
+.shop__owned {
+  color: var(--need-family);
+  font-family: var(--font-title);
+  font-size: 11px;
 }

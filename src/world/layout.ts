@@ -1,4 +1,4 @@
-import type { ActivityId } from '../domain/types'
+import type { ActivityId, UpgradeId } from '../domain/types'
 import { box, type Box, type Vec2 } from './movement'
 import { seededRandom } from './seededRandom'
 
@@ -128,4 +128,13 @@ export function findNearbyInteractable(point: Vec2, radius = INTERACT_RADIUS): I
     }
   }
   return best
+}
+
+/** Where the family car parks once bought: on the street, right of the path. */
+export const CAR_SPOT = { x: 4.5, z: 13.8, width: 3.2, depth: 1.6 } as const
+
+/** Static colliders plus the ones that only exist with certain upgrades. */
+export function collidersFor(upgrades: readonly UpgradeId[]): Box[] {
+  if (!upgrades.includes('family-car')) return COLLIDERS
+  return [...COLLIDERS, box(CAR_SPOT.x, CAR_SPOT.z, CAR_SPOT.width, CAR_SPOT.depth)]
 }

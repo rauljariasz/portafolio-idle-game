@@ -6,11 +6,12 @@ const RARITY_ORDER: Rarity[] = ['legendary', 'epic', 'rare', 'common']
 
 interface CvPanelProps {
   earnedSkills: Skill[]
+  skillLevels: Readonly<Record<string, number>>
   onClose: () => void
   onReset: () => void
 }
 
-export function CvPanel({ earnedSkills, onClose, onReset }: CvPanelProps) {
+export function CvPanel({ earnedSkills, skillLevels, onClose, onReset }: CvPanelProps) {
   const closeRef = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
@@ -76,7 +77,7 @@ export function CvPanel({ earnedSkills, onClose, onReset }: CvPanelProps) {
           <ul className="chips">
             {sorted.map((skill) => (
               <li key={skill.id} className={`chip chip--${skill.rarity}`} title={skill.rarity}>
-                {skill.name}
+                {skill.name} <span className="chip__level">Lv {skillLevels[skill.id] ?? 1}</span>
               </li>
             ))}
           </ul>

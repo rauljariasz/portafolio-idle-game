@@ -1,14 +1,14 @@
 import { useFrame } from '@react-three/fiber'
-import { useEffect, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { MathUtils, type Group } from 'three'
-import type { ActivityId } from '../../domain/types'
+import type { ActivityId, UpgradeId } from '../../domain/types'
 import {
-  COLLIDERS,
   HOUSE_INTERIOR,
   INTERACTABLES,
   PLAYER_RADIUS,
   SPAWN,
   WORLD_BOUNDS,
+  collidersFor,
   findNearbyInteractable,
   isInside,
   type Interactable,
@@ -31,6 +31,7 @@ export interface PlayerTracker {
 
 interface PlayerProps {
   activity: ActivityId
+  upgrades: readonly UpgradeId[]
   input: InputController
   tracker: PlayerTracker
   reducedMotion: boolean
@@ -40,11 +41,12 @@ interface PlayerProps {
 
 const findInteractable = (activity: ActivityId) => INTERACTABLES.find((i) => i.activity === activity) ?? null
 
-export function Player({ activity, input, tracker, reducedMotion, onNearbyChange, onCancelActivity }: PlayerProps) {
+export function Player({ activity, upgrades, input, tracker, reducedMotion, onNearbyChange, onCancelActivity }: PlayerProps) {
   const root = useRef<Group>(null)
   const animation = useRef<RaulAnimation>({ posture: 'stand', walking: false, holdingBook: false })
   const nearby = useRef<Interactable | null>(null)
   const previousActivity = useRef<ActivityId>(activity)
+  const colliders = useMemo(() => collidersFor(upgrades), [upgrades])
 
   // Initial placement: at the activity pose if one is running (e.g. after reload), else at spawn.
   useEffect(() => {
@@ -112,7 +114,7 @@ export function Player({ activity, input, tracker, reducedMotion, onNearbyChange
         const next = moveWithCollisions(
           { x: group.position.x, z: group.position.z },
           { x: move.x * WALK_SPEED * delta, z: move.z * WALK_SPEED * delta },
-          COLLIDERS,
+          colliders,
           WORLD_BOUNDS,
           PLAYER_RADIUS,
         )

@@ -4,13 +4,15 @@ import { Shape, type Group, type Material, type Mesh } from 'three'
 import { FURNITURE, HOUSE, WALL_BOXES } from '../../world/layout'
 import type { Box } from '../../world/movement'
 import { Block } from './Block'
+import type { UpgradeId } from '../../domain/types'
 import type { PlayerTracker } from './Player'
 
 const WALL_COLOR = '#e8dcc4'
 const FRONT_WALL_MIN_Z = HOUSE.depth / 2 - HOUSE.wallThickness
 
 /** House with furniture. Roof and front walls fade out while Raul is inside (cutaway view). */
-export function House({ tracker }: { tracker: PlayerTracker }) {
+export function House({ tracker, upgrades }: { tracker: PlayerTracker; upgrades: readonly UpgradeId[] }) {
+  const has = (id: UpgradeId) => upgrades.includes(id)
   const occluders = useRef<Group>(null)
   const opacity = useRef(1)
 
@@ -53,10 +55,10 @@ export function House({ tracker }: { tracker: PlayerTracker }) {
         <Roof />
       </group>
 
-      <Desk />
-      <Bookshelf />
+      <Desk keyboard={has('mechanical-keyboard')} chair={has('ergonomic-chair')} secondMonitor={has('second-monitor')} />
+      <Bookshelf laptop={has('online-courses')} />
       <Bed />
-      <KitchenTable />
+      <KitchenTable coffee={has('coffee-machine')} mealPrep={has('meal-prep')} />
       <Block size={[2.6, 0.04, 1.8]} position={[0.5, 0.12, 0.6]} color="#b0413e" castShadow={false} />
     </group>
   )
@@ -153,8 +155,9 @@ function Windows() {
   )
 }
 
-function Desk() {
+function Desk({ keyboard, chair, secondMonitor }: { keyboard: boolean; chair: boolean; secondMonitor: boolean }) {
   const { x, z, width, depth } = FURNITURE.desk
+  const chairColor = chair ? '#1b1d2a' : '#2f6fd6'
   return (
     <group position={[x, 0, z]}>
       <Block size={[width, 0.12, depth]} position={[0, 0.95, 0]} color="#a0703f" />
@@ -163,16 +166,23 @@ function Desk() {
       <Block size={[1.1, 0.7, 0.08]} position={[0, 1.5, -0.25]} color="#1b1d2a" />
       <Block size={[0.95, 0.55, 0.02]} position={[0, 1.5, -0.2]} color="#3ddc97" castShadow={false} />
       <Block size={[0.12, 0.3, 0.12]} position={[0, 1.1, -0.3]} color="#1b1d2a" />
-      <Block size={[0.7, 0.04, 0.25]} position={[0, 1.03, 0.15]} color="#2b2e3f" />
+      <Block size={[0.7, 0.05, 0.25]} position={[0, 1.03, 0.15]} color={keyboard ? '#e8b04a' : '#2b2e3f'} />
+      {secondMonitor && (
+        <group position={[0.75, 0, 0]} rotation={[0, -0.35, 0]}>
+          <Block size={[0.8, 0.55, 0.08]} position={[0, 1.45, -0.2]} color="#1b1d2a" />
+          <Block size={[0.68, 0.43, 0.02]} position={[0, 1.45, -0.15]} color="#4aa3e8" castShadow={false} />
+          <Block size={[0.1, 0.25, 0.1]} position={[0, 1.1, -0.25]} color="#1b1d2a" />
+        </group>
+      )}
       {/* Chair, pulled out so Raul can sit */}
-      <Block size={[0.6, 0.1, 0.6]} position={[0, 0.45, 0.95]} color="#2f6fd6" />
-      <Block size={[0.6, 0.7, 0.1]} position={[0, 0.8, 1.25]} color="#2f6fd6" />
+      <Block size={[0.6, 0.1, 0.6]} position={[0, 0.45, 0.95]} color={chairColor} />
+      <Block size={[0.6, chair ? 1 : 0.7, 0.1]} position={[0, chair ? 0.95 : 0.8, 1.25]} color={chairColor} />
       <Block size={[0.08, 0.45, 0.08]} position={[0, 0.22, 0.95]} color="#1b1d2a" />
     </group>
   )
 }
 
-function Bookshelf() {
+function Bookshelf({ laptop }: { laptop: boolean }) {
   const { x, z, width, depth } = FURNITURE.bookshelf
   const colors = ['#e8b04a', '#d1495b', '#3ddc97', '#4aa3e8', '#9b6bd6']
   return (
@@ -182,6 +192,13 @@ function Bookshelf() {
         colors.map((color, i) => (
           <Block key={`${y}-${i}`} size={[0.22, 0.45, 0.4]} position={[-0.6 + i * 0.3, y, 0.12]} color={color} />
         )),
+      )}
+      {laptop && (
+        <group position={[0, 2.2, 0]}>
+          <Block size={[0.7, 0.05, 0.45]} position={[0, 0.03, 0]} color="#9a9aa8" />
+          <Block size={[0.7, 0.45, 0.04]} position={[0, 0.25, -0.2]} color="#9a9aa8" />
+          <Block size={[0.6, 0.36, 0.02]} position={[0, 0.25, -0.17]} color="#3ddc97" castShadow={false} />
+        </group>
       )}
     </group>
   )
@@ -200,7 +217,7 @@ function Bed() {
   )
 }
 
-function KitchenTable() {
+function KitchenTable({ coffee, mealPrep }: { coffee: boolean; mealPrep: boolean }) {
   const { x, z, width, depth } = FURNITURE.table
   return (
     <group position={[x, 0, z]}>
@@ -215,6 +232,16 @@ function KitchenTable() {
       ))}
       <Block size={[0.4, 0.06, 0.4]} position={[0, 0.93, -0.25]} color="#ffffff" />
       <Block size={[0.2, 0.14, 0.2]} position={[0, 1, -0.25]} color="#d1495b" />
+      {coffee && (
+        <group position={[0.55, 0.9, 0.25]}>
+          <Block size={[0.3, 0.45, 0.3]} position={[0, 0.22, 0]} color="#1b1d2a" />
+          <Block size={[0.12, 0.12, 0.12]} position={[0, 0.07, 0.18]} color="#ffffff" />
+        </group>
+      )}
+      {mealPrep &&
+        [-0.55, -0.25].map((mx) => (
+          <Block key={mx} size={[0.25, 0.15, 0.25]} position={[mx, 0.98, 0.3]} color="#3ddc97" />
+        ))}
       {/* Chair on the near side */}
       <Block size={[0.55, 0.1, 0.55]} position={[0, 0.45, -0.95]} color="#8a5e33" />
       <Block size={[0.55, 0.7, 0.1]} position={[0, 0.8, -1.2]} color="#8a5e33" />

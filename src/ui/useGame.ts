@@ -3,7 +3,8 @@ import { resumeGame } from '../application/gameSession'
 import type { SaveRepository } from '../application/ports'
 import { SKILL_POOL } from '../content/skillPool'
 import { setActivity, tick, type TickContext } from '../domain/game'
-import type { ActivityId, GameEvent, GameState } from '../domain/types'
+import { buyUpgrade, type BuyResult } from '../domain/upgrades'
+import type { ActivityId, GameEvent, GameState, UpgradeId } from '../domain/types'
 
 const TICK_INTERVAL_MS = 250
 const AUTOSAVE_INTERVAL_MS = 5000
@@ -11,7 +12,10 @@ const ctx: TickContext = { rng: Math.random, skillPool: SKILL_POOL }
 
 export interface GameNotice {
   id: number
-  event: GameEvent | { type: 'welcome-back'; offlineMs: number; skillsLearned: number }
+  event:
+    | GameEvent
+    | { type: 'welcome-back'; offlineMs: number; skillsLearned: number; levelUps: number }
+    | { type: 'upgrade-bought'; upgrade: UpgradeId }
 }
 
 /** Container hook: owns the game loop, autosave and event notices. UI components stay presentational. */
@@ -45,8 +49,10 @@ export function useGame(repo: SaveRepository) {
     if (offlineReported.current) return
     offlineReported.current = true
     const skillsLearned = initial.events.filter((e) => e.type === 'skill-learned').length
-    if (initial.offlineMs > 60_000 || skillsLearned > 0) {
-      notify([{ type: 'welcome-back', offlineMs: initial.offlineMs, skillsLearned }])
+    const levelUps = initial.events.filter((e) => e.type === 'skill-leveled').length
+    const promotions = initial.events.filter((e) => e.type === 'career-up')
+    if (initial.offlineMs > 60_000 || skillsLearned > 0 || levelUps > 0) {
+      notify([{ type: 'welcome-back', offlineMs: initial.offlineMs, skillsLearned, levelUps }, ...promotions])
     }
   }, [initial, notify])
 
@@ -92,11 +98,25 @@ export function useGame(repo: SaveRepository) {
     [save],
   )
 
+  const buy = useCallback(
+    (upgrade: UpgradeId): BuyResult => {
+      const result = buyUpgrade(stateRef.current, upgrade)
+      if (result.ok) {
+        stateRef.current = result.state
+        setState(result.state)
+        save()
+        notify([{ type: 'upgrade-bought', upgrade }])
+      }
+      return result
+    },
+    [notify, save],
+  )
+
   const resetGame = useCallback(() => {
     resetting.current = true
     repo.clear()
     window.location.reload()
   }, [repo])
 
-  return { state, notices, dismiss, startActivity, resetGame }
+  return { state, notices, dismiss, startActivity, buy, resetGame }
 }
